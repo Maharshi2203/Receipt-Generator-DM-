@@ -3,6 +3,9 @@ dist/
 .env
 .data/
 coverage/
+*.apk
+*.keystore
+*.jks
 *.log
 # Reference images contain real names, phone numbers and a signature.
 reference/

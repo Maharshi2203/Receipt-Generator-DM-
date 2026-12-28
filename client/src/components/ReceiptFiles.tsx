@@ -29,16 +29,28 @@ export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
   const png = useReceiptFile(receipt, "png");
   const pdf = useReceiptFile(receipt, "pdf");
   const [attach, setAttach] = useState<string>();
+  const [notice, setNotice] = useState<string>();
   const chat = whatsAppUrl(receipt);
+
+  const download = async (file: File) => {
+    setNotice(undefined);
+    try {
+      const folder = await downloadFile(file);
+      if (folder) setNotice(`Saved in ${folder}.`);
+    } catch {
+      setNotice("The file could not be saved.");
+    }
+  };
 
   const share = async (file: File) => {
     setAttach(undefined);
+    setNotice(undefined);
     if (canShareFile(file)) {
       if ((await shareFile(file)) !== "failed") return;
       // The tap has been used up by now, so a new window would be blocked. The link below opens the chat.
-      downloadFile(file);
+      await download(file);
     } else {
-      downloadFile(file);
+      void download(file);
       window.open(chat, "_blank", "noopener,noreferrer");
     }
     setAttach(file.name);
@@ -53,7 +65,7 @@ export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
     <section aria-label="Download and share" className="card space-y-3 p-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] xl:grid-cols-2">
         {files.map(({ label, file, variant }) => (
-          <Button key={label} variant={variant} className={actionClass} disabled={!file.data} onClick={() => file.data && downloadFile(file.data)}>
+          <Button key={label} variant={variant} className={actionClass} disabled={!file.data} onClick={() => file.data && void download(file.data)}>
             Download {label}
           </Button>
         ))}
@@ -83,6 +95,7 @@ export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
           </Button>
         </div>
       )}
+      {notice && <p role="status">{notice}</p>}
       {attach && (
         <div role="status" className="rounded-lg bg-sky-100 px-3 py-2 text-sky-900">
           <p>

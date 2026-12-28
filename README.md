@@ -58,6 +58,22 @@ Once the app is on an `https` address, open it in the phone's browser and choose
 
 The opening screen is in `client/index.html` and its picture is `client/public/splash.webp`. It stays for 5 seconds when the app is opened and under a second after a refresh; change `FIRST_OPENING` in `client/src/lib/splash.ts` to alter that. An installed Android app briefly draws its own first, from the icon, name and `background_color` in `client/public/manifest.webmanifest`.
 
+### Android test APK
+
+```
+npm.cmd run apk -- https://your-app-address
+```
+
+This makes `Receipt-Generator.apk` in the main folder. It needs Android Studio with its first-time setup finished. The APK opens the app at that address, so updates to the website need no new APK. It is for testing: the Play Store needs a signed bundle instead.
+
+Before the app is online, leave the address out and test over a USB cable. Start the app with `npm.cmd run dev:local`, turn on USB debugging on the phone, then run:
+
+```
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" reverse tcp:5173 tcp:5173
+```
+
+In the APK, downloads are saved in the phone's Documents folder.
+
 ## Put it online
 
 See [DEPLOY.md](DEPLOY.md) for hosting, updates, backups and restoring.

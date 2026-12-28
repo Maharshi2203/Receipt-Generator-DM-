@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "apk": "node build-apk.mjs",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -13,6 +14,8 @@
     "@capacitor/android": "^9.2.1",
     "@capacitor/cli": "^9.2.1",
     "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/share": "^9.0.3",
     "@receipt/shared": "^1.0.0",
     "@tanstack/react-query": "^5.109.0",
     "react": "^19.3.1",

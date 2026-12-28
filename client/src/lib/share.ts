@@ -1,6 +1,28 @@
+import { Capacitor } from "@capacitor/core";
 import { formatRupees, type ReceiptDto } from "@receipt/shared";
 
-export function downloadFile(file: File): void {
+// The Android app's built-in browser can neither save generated files nor share them, so the phone does it there.
+const inApp = () => Capacitor.isNativePlatform();
+
+function toBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1] ?? "");
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+/** Resolves to where the file went, when the person would not otherwise see it. */
+export async function downloadFile(file: File): Promise<string | undefined> {
+  if (inApp()) {
+    const { Directory, Filesystem } = await import("@capacitor/filesystem");
+    const data = await toBase64(file);
+    const save = (name: string) => Filesystem.writeFile({ path: name, data, directory: Directory.Documents });
+    // Android refuses to replace a file saved before the app was reinstalled.
+    await save(file.name).catch(() => save(file.name.replace(/(\.\w+)$/, `-${Date.now()}$1`)));
+    return "Documents";
+  }
   const url = URL.createObjectURL(file);
   const link = document.createElement("a");
   link.href = url;
@@ -10,19 +32,31 @@ export function downloadFile(file: File): void {
   link.remove();
   // Some browsers read the file a moment after the click.
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  return undefined;
 }
 
 export const canShareFile = (file: File): boolean =>
-  typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] });
+  inApp() || (typeof navigator.share === "function" && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] }));
 
 /** Must be called directly from a tap, with the file already loaded, or phones refuse to share. */
 export async function shareFile(file: File): Promise<"shared" | "closed" | "failed"> {
   try {
-    await navigator.share({ files: [file] });
+    if (inApp()) await shareInApp(file);
+    else await navigator.share({ files: [file] });
     return "shared";
   } catch (error) {
-    return error instanceof DOMException && error.name === "AbortError" ? "closed" : "failed";
+    const closed = error instanceof DOMException ? error.name === "AbortError" : /cancell?ed/i.test(String(error));
+    return closed ? "closed" : "failed";
   }
+}
+
+async function shareInApp(file: File): Promise<void> {
+  const [{ Directory, Filesystem }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
+  const folder = { path: "shared", directory: Directory.Cache };
+  // WhatsApp may still be reading the last file when sharing ends, so it is removed before the next one instead.
+  await Filesystem.rmdir({ ...folder, recursive: true }).catch(() => {});
+  const { uri } = await Filesystem.writeFile({ ...folder, path: `shared/${file.name}`, data: await toBase64(file), recursive: true });
+  await Share.share({ files: [uri] });
 }
 
 /** Opens the recipient's chat, or lets the admin choose one when no number is known. */

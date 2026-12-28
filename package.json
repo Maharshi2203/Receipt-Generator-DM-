@@ -19,6 +19,7 @@
     "seed": "npm run seed -w server",
     "backup": "npm run backup -w server --",
     "restore": "npm run restore -w server --",
+    "apk": "npm run apk -w client --",
     "check:live": "npm run check:live -w server --",
     "build": "npm run build -w client && npm run build -w server",
     "start": "npm run start -w server",
