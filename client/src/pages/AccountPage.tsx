@@ -13,7 +13,7 @@ export function AccountPage() {
   return (
     <>
       <h1 className="mb-4 text-2xl font-bold">Your account</h1>
-      <dl className="divide-y divide-line rounded-xl border border-line bg-white px-4">
+      <dl className="divide-y divide-line rounded-xl border border-line bg-white shadow-xs px-4">
         {rows.map(([label, value]) => (
           <div key={label} className="py-3 sm:grid sm:grid-cols-3">
             <dt className="text-muted">{label}</dt>

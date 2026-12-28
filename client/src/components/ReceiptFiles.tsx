@@ -20,7 +20,7 @@ function useReceiptFile(receipt: ReceiptDto, format: "png" | "pdf") {
   });
 }
 
-export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
+export function ReceiptFiles({ receipt, canPrint }: { receipt: ReceiptDto; canPrint: boolean }) {
   const { user: me } = useSignedIn();
   const png = useReceiptFile(receipt, "png");
   const pdf = useReceiptFile(receipt, "pdf");
@@ -46,7 +46,7 @@ export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
     { label: "PDF", shareLabel: "Share PDF", file: pdf },
   ];
   return (
-    <section aria-label="Download and share" className="my-4 space-y-2">
+    <section aria-label="Download, print and share" className="my-4 space-y-2">
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         {files.map(({ label, file }) => (
           <Button key={label} disabled={!file.data} onClick={() => file.data && downloadFile(file.data)}>
@@ -64,6 +64,9 @@ export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
               {shareLabel}
             </Button>
           ))}
+        <Button variant="secondary" className="max-sm:col-span-2" disabled={!canPrint} onClick={() => window.print()}>
+          Print
+        </Button>
       </div>
       {(png.isFetching || pdf.isFetching) && (
         <p role="status" className="flex items-center gap-2 text-muted">

@@ -15,7 +15,7 @@ const buttonStyles = {
 };
 
 export const buttonClass = (variant: keyof typeof buttonStyles = "primary") =>
-  `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 py-2 text-center font-semibold transition-colors disabled:opacity-60 ${buttonStyles[variant]}`;
+  `inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 py-2 text-center font-semibold shadow-xs transition-[background-color,transform] touch-manipulation active:not-disabled:scale-[0.98] motion-reduce:transform-none disabled:cursor-not-allowed disabled:opacity-60 sm:px-4 ${buttonStyles[variant]}`;
 
 export function Button({
   variant,
@@ -158,7 +158,6 @@ const badges: Record<string, { label: string; className: string }> = {
   INACTIVE: { label: "Deactivated", className: "bg-stone-200 text-stone-800" },
   ISSUED: { label: "Issued", className: "bg-emerald-100 text-emerald-900" },
   CANCELLED: { label: "Cancelled", className: "bg-red-100 text-red-900" },
-  PROVISIONING: { label: "Setup not finished", className: "bg-amber-100 text-amber-900" },
 };
 
 export function StatusBadge({ status }: { status: string }) {
@@ -186,22 +185,22 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
         event.preventDefault();
         onClose();
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl bg-white p-5 text-ink shadow-xl backdrop:bg-black/50"
+      className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md flex-col overflow-hidden rounded-2xl bg-white text-ink shadow-xl backdrop:bg-black/50 open:flex"
     >
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <h2 id={titleId} className="text-xl font-bold">
+      <div className="flex shrink-0 items-start justify-between gap-4 px-5 pt-5 pb-3">
+        <h2 id={titleId} className="min-w-0 text-xl font-bold break-words">
           {title}
         </h2>
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-lg text-2xl hover:bg-paper"
+          className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center touch-manipulation rounded-lg text-2xl hover:bg-paper active:bg-brand-soft"
         >
           ×
         </button>
       </div>
-      {children}
+      <div className="min-h-0 overflow-y-auto overscroll-contain px-5 pt-1 pb-5">{children}</div>
     </dialog>
   );
 }

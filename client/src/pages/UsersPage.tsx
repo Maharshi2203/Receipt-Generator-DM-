@@ -83,7 +83,7 @@ export function UsersPage() {
         <EmptyState title="No one matches">Try a different search or status.</EmptyState>
       ) : (
         <>
-          <ul className="divide-y divide-line rounded-xl border border-line bg-white">
+          <ul className="divide-y divide-line rounded-xl border border-line bg-white shadow-xs">
             {users.data.items.map((user) => (
               <li key={user.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">

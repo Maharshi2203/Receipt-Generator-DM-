@@ -89,6 +89,8 @@ export const listReceiptsSchema = z.object({
   ...pageQuery,
 });
 
+export const myReceiptsSchema = z.object(pageQuery);
+
 export const settingsSchema = z.object({
   invocation: line(80),
   name: line(80).min(2, "Enter at least 2 characters"),

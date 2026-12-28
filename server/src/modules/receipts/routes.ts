@@ -5,6 +5,7 @@ import {
   createReceiptSchema,
   linkReceiptSchema,
   listReceiptsSchema,
+  myReceiptsSchema,
   receiptFileName,
   receiptContentSchema,
   type Page,
@@ -57,6 +58,23 @@ receiptRoutes.get("/", requireAdmin, async (req, res) => {
       ];
     }
   }
+  const [receipts, total] = await Promise.all([
+    db.Receipt.find(filter)
+      .sort({ sequence: -1 })
+      .skip((page - 1) * pageSize)
+      .limit(pageSize)
+      .lean(),
+    db.Receipt.countDocuments(filter),
+  ]);
+  const body: Page<ReceiptListItem> = { items: receipts.map(toListItem), total, page, pageSize };
+  res.json(body);
+});
+
+/** The signed-in person's own receipts. The account comes from the session, never from the request. */
+receiptRoutes.get("/mine", async (req, res) => {
+  const db = database();
+  const { page, pageSize } = parse(myReceiptsSchema, req.query);
+  const filter: QueryFilter<Receipt> = { userId: currentUser(req).id };
   const [receipts, total] = await Promise.all([
     db.Receipt.find(filter)
       .sort({ sequence: -1 })

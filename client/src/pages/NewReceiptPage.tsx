@@ -89,7 +89,7 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
             The number is added when you issue it. After that it cannot be edited, only cancelled.
           </p>
           <ReceiptFrame html={preview.html} title="Receipt preview" />
-          <dl className="rounded-xl border border-line bg-white px-4 py-3">
+          <dl className="rounded-xl border border-line bg-white shadow-xs px-4 py-3">
             <dt className="text-muted">Amount</dt>
             <dd className="text-xl font-bold">₹{formatRupees(preview.content.amountPaise)}</dd>
           </dl>
@@ -143,7 +143,7 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
                     setHasAccount(option.value);
                     setNeedsPerson(false);
                   }}
-                  className="mt-1 size-4 accent-brand"
+                  className="mt-0.5 size-5 shrink-0 accent-brand"
                 />
                 <span>
                   <span className="block font-medium">{option.label}</span>
@@ -293,7 +293,7 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="min-w-0 space-y-4 rounded-xl border border-line bg-white p-4">
+    <fieldset className="min-w-0 space-y-4 rounded-xl border border-line bg-white shadow-xs p-4">
       <legend className="px-1 text-lg font-semibold">{title}</legend>
       {children}
     </fieldset>

@@ -28,9 +28,9 @@ describe("who sees what", () => {
   });
 
   it("keeps users out of admin pages without requesting admin data", async () => {
-    const calls = mockApi({ "GET /auth/me": () => ({ body: signedIn("USER") }) });
+    const calls = mockApi({ "GET /auth/me": () => ({ body: signedIn("USER") }), "GET /receipts/mine": list([]) });
     renderApp("/users");
-    expect(await screen.findByRole("heading", { name: "Your account" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "My receipts" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Users" })).not.toBeInTheDocument();
     expect(calls).not.toContain("GET /users");
   });

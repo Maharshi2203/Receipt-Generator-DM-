@@ -23,4 +23,87 @@
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;
   }
+  /* Keeps a focused field clear of the header, and the page still behind a pop-up. */
+  html {
+    scroll-padding-top: 5rem;
+  }
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
+  /* iPhones otherwise draw date fields wider than the screen. */
+  input[type="date"] {
+    min-width: 0;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input[type="date"]::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
+@layer components {
+  /* Side margins that also clear a phone's notch. */
+  .page-x {
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  .drawer {
+    transform: translateX(-100%);
+    transition:
+      transform 0.2s ease-out,
+      display 0.2s allow-discrete,
+      overlay 0.2s allow-discrete;
+    &::backdrop {
+      background: rgb(0 0 0 / 0);
+      transition:
+        background 0.2s,
+        display 0.2s allow-discrete,
+        overlay 0.2s allow-discrete;
+    }
+    &[open] {
+      transform: none;
+      &::backdrop {
+        background: rgb(0 0 0 / 0.5);
+      }
+    }
+    @starting-style {
+      &[open] {
+        transform: translateX(-100%);
+      }
+      &[open]::backdrop {
+        background: rgb(0 0 0 / 0);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      &,
+      &::backdrop {
+        transition: none;
+      }
+    }
+  }
+}
+
+/* Printing a receipt gives one A5 page with nothing else on it, drawn at full size whatever the screen. */
+@page receipt {
+  size: A5 landscape;
+  margin: 0;
+}
+@media print {
+  body:has([data-print]) {
+    min-height: 0;
+    background: #fff;
+  }
+  body:has([data-print]) *:not(:has([data-print]), [data-print], [data-print] *) {
+    display: none;
+  }
+  [data-print] .receipt-page {
+    page: receipt;
+    width: 210mm !important;
+    height: 148mm;
+    aspect-ratio: auto !important;
+    break-inside: avoid;
+  }
+  [data-print] iframe {
+    transform: none !important;
+  }
 }

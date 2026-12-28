@@ -36,7 +36,8 @@ export function useSignOut() {
   };
 }
 
-export const homeOf = (session: Session) => (session.user.role === "ADMIN" ? "/receipts" : "/account");
+/** Admins see every receipt here, and users see their own. */
+export const HOME = "/receipts";
 
 const SignedIn = createContext<Session | null>(null);
 
@@ -46,7 +47,7 @@ export function Require({ roles, children }: { roles: Role[]; children: (session
   if (isPending) return <Loading label="Opening your account" />;
   if (session === undefined) return <ErrorState error={error} onRetry={() => void refetch()} />;
   if (session === null) return <Navigate to="/login" replace />;
-  if (!roles.includes(session.user.role)) return <Navigate to={homeOf(session)} replace />;
+  if (!roles.includes(session.user.role)) return <Navigate to={HOME} replace />;
   return <SignedIn value={session}>{children(session)}</SignedIn>;
 }
 

@@ -42,7 +42,7 @@ export function ReceiptPage() {
 
   const back = (
     <Link to="/receipts" className={linkClass}>
-      All receipts
+      {me.role === "ADMIN" ? "All receipts" : "My receipts"}
     </Link>
   );
   if (receipt.isPending) return <Loading label="Loading receipt" />;
@@ -65,6 +65,7 @@ export function ReceiptPage() {
       PAYMENT_METHODS[data.paymentMethod].english + (data.referenceNumber ? `, ${data.referenceNumber}` : ""),
     ],
   ];
+  if (!admin && data.cancelledAt) rows.push(["Cancelled", formatDateTime(data.cancelledAt)]);
   if (admin) {
     rows.push([
       "Account",
@@ -95,27 +96,29 @@ export function ReceiptPage() {
       ) : html.isError ? (
         <ErrorState error={html.error} onRetry={() => void html.refetch()} />
       ) : (
-        <ReceiptFrame html={html.data} title={`Receipt ${data.number}`} />
+        <ReceiptFrame html={html.data} title={`Receipt ${data.number}`} printable />
       )}
-      <ReceiptFiles key={data.status} receipt={data} />
-      <div className="my-4 flex flex-wrap gap-2">
-        {admin && !admin.linkedUser && (
-          <Button variant="secondary" onClick={() => setOpen("link")}>
-            Link to an account
-          </Button>
-        )}
-        {!cancelled && (
-          <Button variant="danger" onClick={() => setOpen("cancel")}>
-            Cancel receipt
-          </Button>
-        )}
-        {cancelled && !admin?.replacedBy && (
-          <Link to={`/receipts/new?replaces=${data.id}`} className={buttonClass()}>
-            Reissue
-          </Link>
-        )}
-      </div>
-      <dl className="divide-y divide-line rounded-xl border border-line bg-white px-4">
+      <ReceiptFiles key={data.status} receipt={data} canPrint={html.isSuccess} />
+      {admin && (
+        <div className="my-4 flex flex-wrap gap-2">
+          {!admin.linkedUser && (
+            <Button variant="secondary" onClick={() => setOpen("link")}>
+              Link to an account
+            </Button>
+          )}
+          {!cancelled && (
+            <Button variant="danger" onClick={() => setOpen("cancel")}>
+              Cancel receipt
+            </Button>
+          )}
+          {cancelled && !admin.replacedBy && (
+            <Link to={`/receipts/new?replaces=${data.id}`} className={buttonClass()}>
+              Reissue
+            </Link>
+          )}
+        </div>
+      )}
+      <dl className="divide-y divide-line rounded-xl border border-line bg-white shadow-xs px-4">
         {rows.map(([label, value]) => (
           <div key={label} className="py-3 sm:grid sm:grid-cols-3">
             <dt className="text-muted">{label}</dt>

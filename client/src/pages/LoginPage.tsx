@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { Navigate, NavLink, useSearchParams } from "react-router";
 import { loginSchema, signUpSchema, type Session } from "@receipt/shared";
 import { api } from "../api/client";
-import { homeOf, replaceSession, useSession } from "../auth/session";
+import { HOME, replaceSession, useSession } from "../auth/session";
 import { Button, FormError, TextField } from "../components/ui";
 import { useForm } from "../lib/hooks";
 
 function EntryTabs({ title, children }: { title: string; children: ReactNode }) {
   const { data: session } = useSession();
-  if (session) return <Navigate to={homeOf(session)} replace />;
+  if (session) return <Navigate to={HOME} replace />;
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-8">
       <h1 className="sr-only">{title}</h1>

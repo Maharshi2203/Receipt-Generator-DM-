@@ -44,6 +44,23 @@ describe("who can open a receipt", () => {
 
 });
 
+it("lists only the signed-in person's own receipts", async () => {
+  const mine = async (who: typeof asha, query = "") =>
+    ((await who.client.get(`/receipts/mine${query}`).expect(200)).body.items as ReceiptListItem[]).map((item) => item.number);
+  await issue(org.admin, { userId: asha.id });
+  await issue(org.admin, { userId: ravi.id });
+  await issue(org.admin, { receivedFrom: `Member ${asha.phone.slice(-4)}`, recipientPhone: asha.phone });
+  const cancelled = await issue(org.admin, { userId: asha.id });
+  await org.admin.post(`/receipts/${cancelled.id}/cancel`, { reason: "Private reason" }).expect(200);
+  expect(await mine(asha)).toEqual(["#0004", "#0001"]);
+  expect(await mine(asha, "?pageSize=1&page=2")).toEqual(["#0001"]);
+  // Naming another account changes nothing.
+  expect(await mine(asha, `?userId=${ravi.id}`)).toEqual(["#0004", "#0001"]);
+  expect(await mine(ravi)).toEqual(["#0002"]);
+  expect((await asha.client.get("/receipts/mine")).text).not.toContain("Private reason");
+  await (await browser()).get("/receipts/mine").expect(401);
+});
+
 it("users cannot call admin receipt or settings routes", async () => {
   const receipt = await issue(org.admin, { userId: asha.id });
   await asha.client.get("/receipts").expect(403);

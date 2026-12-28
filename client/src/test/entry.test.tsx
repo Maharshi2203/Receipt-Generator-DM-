@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { failure, mockApi, signedIn, renderApp } from "./render";
 
+const noReceipts = { "GET /receipts/mine": () => ({ body: { items: [], total: 0, page: 1, pageSize: 20 } }) };
+
 async function fillLogin(username: string, password: string) {
   await userEvent.type(await screen.findByLabelText("Username"), username);
   await userEvent.type(screen.getByLabelText("Password"), password);
@@ -31,6 +33,7 @@ describe("sign-in page", () => {
   it("signs in with any kind of username and opens the right page", async () => {
     let sent: unknown;
     mockApi({
+      ...noReceipts,
       "POST /auth/login": (body) => {
         sent = body;
         return { body: signedIn("USER") };
@@ -38,7 +41,7 @@ describe("sign-in page", () => {
     });
     renderApp("/login");
     await fillLogin("Asha Patel", "correct-horse-9");
-    expect(await screen.findByRole("heading", { name: "Your account" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "My receipts" })).toBeInTheDocument();
     expect(sent).toEqual({ username: "asha patel", password: "correct-horse-9" });
   });
 
@@ -53,6 +56,7 @@ describe("sign-in page", () => {
 it("signs up and goes straight in", async () => {
   let sent: unknown;
   mockApi({
+    ...noReceipts,
     "POST /auth/signup": (body) => {
       sent = body;
       return { status: 201, body: signedIn("USER") };
@@ -63,7 +67,7 @@ it("signs up and goes straight in", async () => {
   await userEvent.type(screen.getByLabelText("Password"), "correct-horse-9");
   await userEvent.type(screen.getByLabelText("Phone number"), "9876543210");
   await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
-  expect(await screen.findByRole("heading", { name: "Your account" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "My receipts" })).toBeInTheDocument();
   expect(sent).toEqual({ username: "asha patel", phone: "+919876543210", password: "correct-horse-9" });
 });
 

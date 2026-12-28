@@ -21,7 +21,7 @@ You need Node.js 24 or newer.
 | Role | Can do |
 |---|---|
 | Admin | Manage users and settings, and issue, cancel, reissue and link receipts |
-| User | See their own account |
+| User | See and download the receipts linked to their own account |
 
 Everyone signs in with a username and password. A username can be any text from 2 to 50 characters. Capitals do not matter.
 
@@ -41,9 +41,14 @@ There are two ways to add someone:
 - An issued receipt cannot be edited or deleted. Cancel it with a reason, then reissue it. The new one gets its own number.
 - Each receipt keeps the organisation details, emblems and signature from the day it was issued.
 - **Download PNG** and **Download PDF** are on the receipt's page, and match the preview.
+- **Print** gives one A5 page with only the receipt on it.
 - **Share image** and **Share PDF** open the phone's share menu, where you pick WhatsApp. Where a browser cannot share files, the file is downloaded and the WhatsApp chat opens, and you attach the file yourself. Browsers only allow the share menu on `https` addresses and on `localhost`.
 - A one-time receipt can be linked to an account later, once.
 - Amounts are stored as whole paise, and the server writes the amount in Hindi words.
+
+## Install it on a phone
+
+Once the app is on an `https` address, open it in the phone's browser and choose **Install app** or **Add to Home Screen**. It needs the internet: receipts and sign-in details are never stored for offline use.
 
 ## Commands
 

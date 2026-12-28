@@ -44,7 +44,7 @@ export function SettingsPage() {
         )}
       </section>
       <DetailsForm settings={settings.data} onSaved={saved} />
-      <section className="rounded-xl border border-line bg-white p-4">
+      <section className="rounded-xl border border-line bg-white shadow-xs p-4">
         <h2 className="text-lg font-semibold">Images</h2>
         <p className="mb-2 text-muted">PNG, JPEG or WebP, up to 8 MB.</p>
         <div className="divide-y divide-line">
@@ -73,7 +73,7 @@ function DetailsForm({ settings, onSaved }: { settings: SettingsDto; onSaved: (n
       onSubmit={form.onSubmit}
       onChange={() => setDone(false)}
       noValidate
-      className="space-y-4 rounded-xl border border-line bg-white p-4"
+      className="space-y-4 rounded-xl border border-line bg-white shadow-xs p-4"
     >
       <h2 className="text-lg font-semibold">Details</h2>
       <TextField

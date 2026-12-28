@@ -4,21 +4,18 @@ import { Link } from "react-router";
 import {
   PAYMENT_METHODS,
   PAYMENT_METHOD_KEYS,
-  formatReceiptDate,
-  formatRupees,
   type Page,
   type ReceiptListItem,
 } from "@receipt/shared";
 import { api, query } from "../api/client";
 import { useSignedIn } from "../auth/session";
+import { ReceiptList } from "../components/ReceiptList";
 import {
   Button,
   EmptyState,
   ErrorState,
   Loading,
-  Pager,
   SelectField,
-  StatusBadge,
   TextField,
   buttonClass,
 } from "../components/ui";
@@ -114,37 +111,7 @@ export function ReceiptsPage() {
           </EmptyState>
         )
       ) : (
-        <>
-          <ul className="divide-y divide-line rounded-xl border border-line bg-white">
-            {receipts.data.items.map((receipt) => (
-              <li key={receipt.id}>
-                <Link to={`/receipts/${receipt.id}`} className="block p-4 hover:bg-paper">
-                  <span className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 font-semibold break-words">{receipt.receivedFrom}</span>
-                    <span
-                      className={`shrink-0 font-semibold tabular-nums ${receipt.status === "CANCELLED" ? "text-muted line-through" : ""}`}
-                    >
-                      ₹{formatRupees(receipt.amountPaise)}
-                    </span>
-                  </span>
-                  <span className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-muted">
-                    <span className="font-medium text-brand">{receipt.number}</span>
-                    <span>{formatReceiptDate(receipt.date)}</span>
-                    <span>{PAYMENT_METHODS[receipt.paymentMethod].english}</span>
-                    {!receipt.linked && <span>One-time</span>}
-                    {receipt.status === "CANCELLED" && <StatusBadge status="CANCELLED" />}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <Pager
-            page={receipts.data.page}
-            pageSize={receipts.data.pageSize}
-            total={receipts.data.total}
-            onChange={setPage}
-          />
-        </>
+        <ReceiptList data={receipts.data} onPage={setPage} />
       )}
     </>
   );

@@ -5,6 +5,7 @@ import { BrowserRouter } from "react-router";
 import { onSessionLost } from "./api/client";
 import { App } from "./App";
 import { replaceSession } from "./auth/session";
+import { ErrorBoundary } from "./components/ErrorBoundary";
 import { createQueryClient } from "./lib/queryClient";
 import "./index.css";
 
@@ -15,8 +16,15 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={client}>
       <BrowserRouter>
-        <App />
+        <ErrorBoundary>
+          <App />
+        </ErrorBoundary>
       </BrowserRouter>
     </QueryClientProvider>
   </StrictMode>,
 );
+
+// Makes the app installable. It stores only a "no connection" page: see public/sw.js.
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  window.addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
+}
