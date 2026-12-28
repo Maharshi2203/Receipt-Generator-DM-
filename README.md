@@ -16,6 +16,12 @@ You need Node.js 24 or newer.
 6. Start the app: `npm run dev`
 7. Open <http://localhost:5173> and sign in with `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env`.
 
+### If the server cannot reach Atlas
+
+Atlas accepts only the internet addresses on its list, and a home connection's address can change. The server then says so and keeps trying. Add the new address under **Network Access** in Atlas, and it connects by itself.
+
+To work without Atlas, run `npm run dev:local`. It keeps its data in `.data/db`, separate from Atlas, and signs in with the same `ADMIN_USERNAME` and `ADMIN_PASSWORD`. Use it for practice, not for real receipts.
+
 ## Accounts
 
 | Role | Can do |
@@ -63,6 +69,8 @@ See [DEPLOY.md](DEPLOY.md) for hosting, updates, backups and restoring.
 | `npm test` | Runs all tests against a temporary MongoDB |
 | `npm run typecheck` | Checks the types in all three packages |
 | `npm run build` | Builds the client and server for production |
+| `npm run dev` | Starts the app with the database in `.env` |
+| `npm run dev:local` | Starts the app with its own practice database on this computer, without Atlas |
 | `npm run migrate` | Updates the database |
 | `npm run seed` | Creates the admin, and fills in Settings from the `reference` folder the first time |
 | `npm run backup [database]` | Saves a database to one file in `backups` |

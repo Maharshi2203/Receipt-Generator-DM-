@@ -1,13 +1,17 @@
 import { resolve } from "node:path";
 import { createApp } from "./app";
 import { env } from "./config/env";
-import { connect, disconnect } from "./db/connection";
+import { connect, connectPatiently, disconnect } from "./db/connection";
 import { migrate } from "./db/migrations";
 import { closeBrowser } from "./render/files";
 
-await connect();
-// In production, migrations are a separate deployment step.
-if (env.NODE_ENV === "development") await migrate();
+if (env.NODE_ENV === "development") {
+  await connectPatiently();
+  await migrate();
+} else {
+  // In production, migrations are a separate deployment step.
+  await connect();
+}
 
 // The production bundle runs from /server/dist.
 const clientDir = env.NODE_ENV === "production" ? resolve(import.meta.dirname, "../../client/dist") : undefined;

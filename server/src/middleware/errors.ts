@@ -1,6 +1,10 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import type { ApiErrorBody } from "@receipt/shared";
+import { explainConnectionError, isDatabaseUnreachable } from "../db/connection";
+import { env } from "../config/env";
 import { AppError, notFound } from "../lib/errors";
+
+let lastExplained = 0;
 
 export const unknownRoute: RequestHandler = () => {
   throw notFound();
@@ -8,6 +12,14 @@ export const unknownRoute: RequestHandler = () => {
 
 function toAppError(error: unknown): AppError {
   if (error instanceof AppError) return error;
+  if (isDatabaseUnreachable(error)) {
+    // Every request fails at once, so the reason is logged once a minute.
+    if (Date.now() - lastExplained > 60_000) {
+      lastExplained = Date.now();
+      console.error(`\n${explainConnectionError(error, env.MONGODB_URI)}\n`);
+    }
+    return new AppError(503, "DATABASE_UNREACHABLE", "The app cannot reach its database right now. Please try again in a minute.");
+  }
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 404) return notFound();
   if (status === 413) return new AppError(413, "TOO_LARGE", "That request is too large.");
