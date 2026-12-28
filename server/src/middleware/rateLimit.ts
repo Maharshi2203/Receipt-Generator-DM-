@@ -1,4 +1,5 @@
-import type { RequestHandler } from "express";
+import type { Request, RequestHandler } from "express";
+import { env } from "../config/env";
 import { getConnection } from "../db/connection";
 import { sha256 } from "../lib/crypto";
 import { AppError, isDuplicateKey } from "../lib/errors";
@@ -38,6 +39,8 @@ async function hit(key: string): Promise<Bucket> {
   return bucket;
 }
 
+export const clientIp = (req: Request) => (env.CLIENT_IP_HEADER && req.get(env.CLIENT_IP_HEADER)) || req.ip;
+
 /** Counts one attempt against each key and rejects when any key is over its limit. */
 export async function consume(limits: { key: string; max: number }[]): Promise<void> {
   const results = await Promise.all(limits.map(async ({ key, max }) => ({ bucket: await hit(key), max })));
@@ -53,6 +56,6 @@ export async function clearLimit(...keys: string[]): Promise<void> {
 export const limitByIp =
   (name: string, max: number): RequestHandler =>
   async (req, _res, next) => {
-    await consume([{ key: `${name}:ip:${req.ip}`, max }]);
+    await consume([{ key: `${name}:ip:${clientIp(req)}`, max }]);
     next();
   };

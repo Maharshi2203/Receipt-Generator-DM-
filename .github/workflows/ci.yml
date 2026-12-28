@@ -1,0 +1,61 @@
+name: Checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # Ubuntu blocks Chrome's sandbox by default.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npx puppeteer browsers install chrome
+      - run: npm run typecheck
+      - run: npm test
+
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      MONGODB_URI: mongodb://127.0.0.1:27017/?replicaSet=rs0
+      DB_NAME: smoke
+      APP_ORIGIN: https://receipts.example
+      # Used only by this throwaway test.
+      JWT_SECRET: smoke-test-only-smoke-test-only-1234
+      CSRF_SECRET: smoke-test-only-smoke-test-only-5678
+      ADMIN_NAME: Admin
+      ADMIN_USERNAME: admin
+      ADMIN_PHONE: "9876543210"
+      ADMIN_PASSWORD: smoke-test-password
+      SMOKE_URL: http://127.0.0.1:4000
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t receipts .
+      - name: Start a throwaway database
+        run: |
+          docker run -d --name db --network host mongo:8 --replSet rs0 --bind_ip 127.0.0.1
+          for i in $(seq 30); do docker exec db mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})' && break; sleep 1; done
+          for i in $(seq 30); do docker exec db mongosh --quiet --eval 'quit(db.hello().isWritablePrimary ? 0 : 1)' && break; sleep 1; done
+      - name: Start the app with 2 GB, as on Render
+        run: |
+          names="-e MONGODB_URI -e DB_NAME -e APP_ORIGIN -e JWT_SECRET -e CSRF_SECRET -e ADMIN_NAME -e ADMIN_USERNAME -e ADMIN_PHONE -e ADMIN_PASSWORD"
+          docker run --rm --network host $names receipts node server/dist/migrate.js
+          docker run --rm --network host $names receipts node server/dist/seed.js
+          docker run -d --name app --network host --memory 2g $names receipts
+      - run: node server/test/smoke.mjs
+      - run: docker stats --no-stream app
+      - if: failure()
+        run: docker logs app

@@ -1,0 +1,26 @@
+# Render reads this file to create the service: dashboard.render.com > New > Blueprint.
+services:
+  - type: web
+    name: receipts
+    runtime: docker
+    plan: 1c-2g
+    region: singapore
+    branch: main
+    # Publishes a new version only after the checks in .github/workflows/ci.yml pass.
+    autoDeployTrigger: checksPass
+    healthCheckPath: /api/health
+    preDeployCommand: node server/dist/migrate.js
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: DB_NAME
+        value: receipts_live
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CSRF_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "1"
+      # Render's network sets this itself, so visitors cannot fake their address to avoid sign-in limits.
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip

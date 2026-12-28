@@ -21,7 +21,7 @@ async function getBrowser(): Promise<Browser> {
     pipe: true,
     timeout: TIMEOUT,
     // A second barrier behind the request filter below: no outside address can be found.
-    args: ["--host-resolver-rules=MAP * ~NOTFOUND", "--disable-extensions"],
+    args: ["--host-resolver-rules=MAP * ~NOTFOUND", "--disable-extensions", ...(env.CHROME_SANDBOX === "false" ? ["--no-sandbox"] : [])],
   });
   return launching;
 }

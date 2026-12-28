@@ -6,3 +6,5 @@ coverage/
 *.log
 # Reference images contain real names, phone numbers and a signature.
 reference/
+# Backups hold names, phone numbers and receipts.
+backups/

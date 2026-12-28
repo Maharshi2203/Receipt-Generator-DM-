@@ -13,7 +13,7 @@ import { AppError, conflict, duplicateField } from "../../lib/errors";
 import { parse } from "../../lib/http";
 import { authenticate, currentUser, toSignedInUser, type SignedInUser } from "../../middleware/authenticate";
 import { issueCsrfToken } from "../../middleware/csrf";
-import { clearLimit, consume, limitByIp } from "../../middleware/rateLimit";
+import { clientIp, clearLimit, consume, limitByIp } from "../../middleware/rateLimit";
 import { loadLetterhead } from "../settings/service";
 import { completeActivation, findActivation } from "../users/activation";
 import { REFRESH_COOKIE, clearSession, endSession, rotateSession, startSession } from "./tokens";
@@ -33,9 +33,9 @@ authRoutes.get("/csrf", issueCsrfToken);
 authRoutes.post("/login", async (req, res) => {
   const { username, password } = parse(loginSchema, req.body);
   // Slows password guessing without letting one stranger lock the real person out.
-  const pair = `login:pair:${req.ip}:${username}`;
+  const pair = `login:pair:${clientIp(req)}:${username}`;
   await consume([
-    { key: `login:ip:${req.ip}`, max: 60 },
+    { key: `login:ip:${clientIp(req)}`, max: 60 },
     { key: `login:account:${username}`, max: 50 },
     { key: pair, max: ACCOUNT_IP_LIMIT },
   ]);

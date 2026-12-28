@@ -52,6 +52,10 @@ Once the app is on an `https` address, open it in the phone's browser and choose
 
 The opening screen is in `client/index.html` and its picture is `client/public/splash.webp`. It stays for 5 seconds when the app is opened and under a second after a refresh; change `FIRST_OPENING` in `client/src/lib/splash.ts` to alter that. An installed Android app briefly draws its own first, from the icon, name and `background_color` in `client/public/manifest.webmanifest`.
 
+## Put it online
+
+See [DEPLOY.md](DEPLOY.md) for hosting, updates, backups and restoring.
+
 ## Commands
 
 | Command | What it does |
@@ -61,5 +65,8 @@ The opening screen is in `client/index.html` and its picture is `client/public/s
 | `npm run build` | Builds the client and server for production |
 | `npm run migrate` | Updates the database |
 | `npm run seed` | Creates the admin, and fills in Settings from the `reference` folder the first time |
+| `npm run backup [database]` | Saves a database to one file in `backups` |
+| `npm run restore <file> <new database>` | Fills a new, empty database from a backup |
+| `npm run check:live <address>` | Checks a running site from outside, without changing anything |
 
-In development the server applies migrations when it starts. In production, run them as a deployment step.
+In development the server applies migrations when it starts. In production, Render runs them before each new version starts.

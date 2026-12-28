@@ -20,11 +20,19 @@ const schema = z.object({
   CSRF_SECRET: z.string().min(32),
   /** Leave empty to use the Chrome that Puppeteer downloads. */
   CHROME_PATH: z.string().optional(),
+  /** Containers usually do not allow Chrome's own sandbox. */
+  CHROME_SANDBOX: z.enum(["true", "false"]).default("true"),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
+  /** A header the host itself sets to the visitor's address. Use it only where visitors cannot send their own. */
+  CLIENT_IP_HEADER: z.string().optional(),
 });
 
 function load() {
-  const result = schema.safeParse(process.env);
+  const result = schema.safeParse({
+    ...process.env,
+    // Render gives the service its address, so it need not be typed in until there is a custom domain.
+    APP_ORIGIN: process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL,
+  });
   if (!result.success) {
     const details = result.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n");
     throw new Error(`Invalid environment variables:\n${details}`);
