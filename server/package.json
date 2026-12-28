@@ -1,0 +1,42 @@
+{
+  "name": "@receipt/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup": "tsx src/scripts/setup-env.ts",
+    "dev:db": "tsx src/scripts/dev-db.ts",
+    "dev": "tsx watch src/index.ts",
+    "migrate": "tsx src/scripts/migrate.ts",
+    "seed": "tsx src/scripts/seed.ts",
+    "build": "node build.mjs",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-devanagari": "^6.0.0",
+    "@fontsource-variable/noto-sans-gujarati": "^6.0.0",
+    "@receipt/shared": "^1.0.0",
+    "argon2": "^0.45.3",
+    "cookie-parser": "^1.4.7",
+    "express": "^5.3.0",
+    "helmet": "^9.0.0",
+    "jose": "^6.3.1",
+    "mongoose": "^9.13.7",
+    "puppeteer": "^26.3.0",
+    "sharp": "^0.35.6",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "@types/cookie-parser": "^1.4.10",
+    "@types/express": "^5.0.6",
+    "@types/supertest": "^7.2.1",
+    "esbuild": "^0.28.2",
+    "mongodb-memory-server": "^12.1.0",
+    "pdfjs-dist": "^6.5.438",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16"
+  }
+}

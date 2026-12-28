@@ -1,0 +1,172 @@
+import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { todayInIndia, type ReceiptDto, type SettingsDto } from "@receipt/shared";
+import { failure, mockApi, signedIn, renderApp, type Handler } from "./render";
+
+const settings: SettingsDto = {
+  invocation: "॥ श्री ॥",
+  name: "Test Samaj",
+  contactNumbers: "",
+  purposeLine: "प्राप्त हुए।",
+  images: { "left-emblem": false, "right-emblem": false, signature: true },
+  missing: [],
+};
+const receipt: ReceiptDto = {
+  id: "c".repeat(24),
+  number: "#0007",
+  status: "ISSUED",
+  date: "2026-10-21",
+  title: "SHRIMATI",
+  receivedFrom: "सीता देवी",
+  relation: null,
+  relativeName: null,
+  place: "सागवाड़ा",
+  amountPaise: 1_71_000_50,
+  amountInWords: "",
+  paymentMethod: "UPI",
+  referenceNumber: "TXN77",
+  note: null,
+  organisationName: "Test Samaj",
+  issuedAt: "2026-10-21T06:00:00.000Z",
+  cancelledAt: null,
+  admin: {
+    linkedUser: null,
+    recipientPhone: null,
+    issuedBy: "Asha Patel",
+    cancelReason: null,
+    cancelledBy: null,
+    replaces: null,
+    replacedBy: null,
+  },
+};
+const html = (text: string): ReturnType<Handler> => ({ body: `<p>${text}</p>` });
+const base: Record<string, Handler> = {
+  "GET /auth/me": () => ({ body: signedIn("ADMIN") }),
+  "GET /settings": () => ({ body: settings }),
+  "GET /settings/preview": () => html("sample"),
+  "POST /receipts/preview": () => html("preview"),
+  [`GET /receipts/${receipt.id}`]: () => ({ body: receipt }),
+  [`GET /receipts/${receipt.id}/html`]: () => html("receipt"),
+  [`GET /receipts/${receipt.id}/png`]: () => ({ body: "png" }),
+  [`GET /receipts/${receipt.id}/pdf`]: () => ({ body: "pdf" }),
+};
+
+describe("new receipt", () => {
+  it("previews first, then issues once with paise and one key", async () => {
+    const sent: Record<string, unknown>[] = [];
+    let fail = true;
+    const calls = mockApi({
+      ...base,
+      "POST /receipts": (body) => {
+        sent.push(body as Record<string, unknown>);
+        if (fail) return failure(409, "CONFLICT", "Please try again.");
+        return { status: 201, body: receipt };
+      },
+    });
+    renderApp("/receipts/new");
+    await userEvent.click(await screen.findByLabelText(/One-time recipient/));
+    await userEvent.type(screen.getByLabelText("Received from"), "राम शर्मा");
+    await userEvent.type(screen.getByLabelText("Amount in rupees"), "1,71,000.50");
+    await userEvent.click(screen.getByRole("button", { name: "Preview receipt" }));
+    const frame = await screen.findByTitle("Receipt preview");
+    expect(frame).toHaveAttribute("sandbox", "");
+    expect(calls).not.toContain("POST /receipts");
+    await userEvent.click(screen.getByRole("button", { name: "Issue receipt" }));
+    expect(await screen.findByText("Please try again.")).toBeInTheDocument();
+    fail = false;
+    await userEvent.click(screen.getByRole("button", { name: "Issue receipt" }));
+    expect(await screen.findByRole("heading", { name: "Receipt #0007" })).toBeInTheDocument();
+    expect(sent[0]).toMatchObject({ receivedFrom: "राम शर्मा", amountPaise: 1_71_000_50, date: todayInIndia(), userId: null });
+    expect(sent[1]).toEqual(sent[0]);
+  });
+
+  it("requires a person when the receipt is for an account", async () => {
+    const calls = mockApi(base);
+    renderApp("/receipts/new");
+    await userEvent.type(await screen.findByLabelText("Received from"), "राम शर्मा");
+    await userEvent.type(screen.getByLabelText("Amount in rupees"), "100");
+    await userEvent.click(screen.getByRole("button", { name: "Preview receipt" }));
+    expect(screen.getByText("Choose the person")).toBeInTheDocument();
+    expect(screen.getByLabelText("Find the person")).toHaveFocus();
+    await userEvent.click(screen.getByLabelText(/One-time recipient/));
+    await userEvent.clear(screen.getByLabelText("Amount in rupees"));
+    await userEvent.click(screen.getByRole("button", { name: "Preview receipt" }));
+    expect(screen.getByLabelText("Amount in rupees")).toHaveFocus();
+    expect(calls).not.toContain("POST /receipts/preview");
+  });
+
+  it("links by account and offers the account name", async () => {
+    let sent: unknown;
+    const ravi = { id: "d".repeat(24), name: "Ravi", phone: "+919812345678", role: "USER", status: "ACTIVE", createdAt: "" };
+    mockApi({
+      ...base,
+      "GET /users": () => ({ body: { items: [ravi], total: 1, page: 1, pageSize: 6 } }),
+      "POST /receipts/preview": (body) => {
+        sent = body;
+        return html("preview");
+      },
+    });
+    renderApp("/receipts/new");
+    await userEvent.type(await screen.findByLabelText("Find the person"), "rav");
+    await userEvent.click(await screen.findByRole("button", { name: /Ravi/ }));
+    expect(screen.getByLabelText("Received from")).toHaveValue("Ravi");
+    await userEvent.type(screen.getByLabelText("Amount in rupees"), "100");
+    await userEvent.click(screen.getByRole("button", { name: "Preview receipt" }));
+    await screen.findByTitle("Receipt preview");
+    expect(sent).toMatchObject({ userId: ravi.id, receivedFrom: "Ravi" });
+  });
+
+  it("asks for settings before the first receipt", async () => {
+    mockApi({ ...base, "GET /settings": () => ({ body: { ...settings, missing: ["signature"] } }) });
+    renderApp("/receipts/new");
+    expect(await screen.findByText("Finish your settings first")).toBeInTheDocument();
+  });
+
+  it("fills in the old details when reissuing", async () => {
+    mockApi({ ...base, [`GET /receipts/${receipt.id}`]: () => ({ body: { ...receipt, status: "CANCELLED" } }) });
+    renderApp(`/receipts/new?replaces=${receipt.id}`);
+    expect(await screen.findByRole("heading", { name: "Reissue #0007" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Received from")).toHaveValue("सीता देवी");
+    expect(screen.getByLabelText("Amount in rupees")).toHaveValue("1,71,000.50");
+    expect(screen.getByLabelText("Reference number")).toHaveValue("TXN77");
+  });
+});
+
+it("cancels only with a reason", async () => {
+  const path = `POST /receipts/${receipt.id}/cancel`;
+  const calls = mockApi({
+    ...base,
+    [path]: () => ({
+      body: {
+        ...receipt,
+        status: "CANCELLED",
+        cancelledAt: "2026-10-22T06:00:00.000Z",
+        admin: { ...receipt.admin, cancelReason: "Wrong name", cancelledBy: "Asha Patel" },
+      },
+    }),
+  });
+  renderApp(`/receipts/${receipt.id}`);
+  await userEvent.click(await screen.findByRole("button", { name: "Cancel receipt" }));
+  const dialog = screen.getByRole("dialog");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Cancel receipt" }));
+  expect(calls).not.toContain(path);
+  await userEvent.type(within(dialog).getByLabelText("Reason"), "Wrong name");
+  await userEvent.click(within(dialog).getByRole("button", { name: "Cancel receipt" }));
+  expect(await screen.findByRole("link", { name: "Reissue" })).toHaveAttribute("href", `/receipts/new?replaces=${receipt.id}`);
+});
+
+it("explains an image that is too large without uploading it", async () => {
+  const calls = mockApi(base);
+  renderApp("/settings");
+  const file = new File([new Uint8Array(9 * 1024 * 1024)], "big.png", { type: "image/png" });
+  await userEvent.upload(await screen.findByLabelText(/for Signature/), file);
+  expect(await screen.findByRole("alert")).toHaveTextContent("larger than 8 MB");
+  expect(calls).not.toContain("PUT /settings/images/signature");
+});
+
+it("returns to sign-in when the session ends while a receipt is open", async () => {
+  mockApi({ ...base, [`GET /receipts/${receipt.id}/pdf`]: () => failure(401, "UNAUTHENTICATED", "Please sign in.") });
+  renderApp(`/receipts/${receipt.id}`);
+  expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
+});

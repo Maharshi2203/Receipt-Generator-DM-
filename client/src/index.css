@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+/* Colours come from the printed receipt: red ink on pale green paper. */
+@theme {
+  --color-paper: #eaf1ed;
+  --color-line: #cbd8d1;
+  --color-ink: #2b1d1c;
+  --color-muted: #5f5654;
+  --color-brand: #a3231f;
+  --color-brand-dark: #7f1916;
+  --color-brand-soft: #fbeceb;
+}
+
+@layer base {
+  body {
+    @apply min-h-dvh bg-paper text-ink antialiased;
+  }
+  button:not(:disabled),
+  select {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+}

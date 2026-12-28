@@ -1,0 +1,58 @@
+# Receipt app
+
+Issues receipts for one organisation, using one fixed layout.
+
+## Run it on your computer
+
+You need Node.js 24 or newer.
+
+1. Install the packages: `npm install`
+2. Create `.env` with random secrets: `npm run setup`
+3. In `.env`, set `ADMIN_PHONE` to the admin's phone number. You can also change `ADMIN_NAME` and `ADMIN_USERNAME`.
+4. Choose a database:
+   - **MongoDB Atlas:** put its connection string in `MONGODB_URI`.
+   - **This computer:** keep `MONGODB_URI` as it is, run `npm run dev:db` in a separate terminal and leave it open. Data is kept in `.data/db`.
+5. Create the admin: `npm run seed`
+6. Start the app: `npm run dev`
+7. Open <http://localhost:5173> and sign in with `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env`.
+
+## Accounts
+
+| Role | Can do |
+|---|---|
+| Admin | Manage users and settings, and issue, cancel, reissue and link receipts |
+| User | See their own account |
+
+Everyone signs in with a username and password. A username can be any text from 2 to 50 characters. Capitals do not matter.
+
+There are two ways to add someone:
+
+- **They sign up.** They choose a username and password, give their phone number and are signed in at once. They see no receipts until an admin links one to them. Check that it is really them before linking, because the app cannot tell who typed the phone number.
+- **An admin adds them.** Under **Users**, choose **Add user** and send the link on WhatsApp. The person opens it and sets a password. The link works once, for 72 hours.
+
+**Forgotten password:** an admin chooses **New link** under **Users**. If the only admin is locked out, set `ADMIN_PASSWORD` and `ADMIN_RESET=true` in `.env`, run `npm run seed`, then set `ADMIN_RESET=false` again.
+
+## Receipts
+
+1. In **Settings**, add the organisation name, purpose line, contact numbers, two emblems and signature. A name, purpose line and signature are required before the first receipt.
+2. In **Receipts**, choose **New receipt**, fill in the form, check the preview, then issue it.
+
+- Numbers run `#0001`, `#0002` and so on, and never repeat or skip.
+- An issued receipt cannot be edited or deleted. Cancel it with a reason, then reissue it. The new one gets its own number.
+- Each receipt keeps the organisation details, emblems and signature from the day it was issued.
+- **Download PNG** and **Download PDF** are on the receipt's page, and match the preview.
+- **Share image** and **Share PDF** open the phone's share menu, where you pick WhatsApp. Where a browser cannot share files, the file is downloaded and the WhatsApp chat opens, and you attach the file yourself. Browsers only allow the share menu on `https` addresses and on `localhost`.
+- A one-time receipt can be linked to an account later, once.
+- Amounts are stored as whole paise, and the server writes the amount in Hindi words.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm test` | Runs all tests against a temporary MongoDB |
+| `npm run typecheck` | Checks the types in all three packages |
+| `npm run build` | Builds the client and server for production |
+| `npm run migrate` | Updates the database |
+| `npm run seed` | Creates the admin, and fills in Settings from the `reference` folder the first time |
+
+In development the server applies migrations when it starts. In production, run them as a deployment step.

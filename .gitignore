@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.data/
+coverage/
+*.log
+# Reference images contain real names, phone numbers and a signature.
+reference/

@@ -1,0 +1,95 @@
+import type { Role, UserStatus } from "./constants";
+import type { ImageKind, PaymentMethod, ReceiptStatus, Relation, Title } from "./receipt";
+
+export interface Session {
+  /** Empty until an admin fills in Settings. */
+  organisationName: string;
+  user: { id: string; name: string; username: string; phone: string; role: Role };
+}
+
+export interface UserDto {
+  id: string;
+  name: string;
+  username: string;
+  phone: string;
+  role: Role;
+  status: UserStatus;
+  createdAt: string;
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface ActivationLink {
+  url: string;
+  expiresAt: string;
+}
+
+export interface UserWithLink {
+  user: UserDto;
+  activation: ActivationLink;
+}
+
+export interface ActivationInfo {
+  name: string;
+  username: string;
+}
+
+export interface SettingsDto {
+  invocation: string;
+  name: string;
+  contactNumbers: string;
+  purposeLine: string;
+  images: Record<ImageKind, boolean>;
+  /** What must still be added before receipts can be issued. Empty when ready. */
+  missing: string[];
+}
+
+export interface ReceiptDto {
+  id: string;
+  number: string;
+  status: ReceiptStatus;
+  date: string;
+  title: Title;
+  receivedFrom: string;
+  relation: Relation | null;
+  relativeName: string | null;
+  place: string | null;
+  amountPaise: number;
+  amountInWords: string;
+  paymentMethod: PaymentMethod;
+  referenceNumber: string | null;
+  note: string | null;
+  organisationName: string;
+  issuedAt: string;
+  cancelledAt: string | null;
+  /** Details only admins receive. */
+  admin?: {
+    linkedUser: { id: string; name: string; phone: string } | null;
+    recipientPhone: string | null;
+    issuedBy: string;
+    cancelReason: string | null;
+    cancelledBy: string | null;
+    replaces: { id: string; number: string } | null;
+    replacedBy: { id: string; number: string } | null;
+  };
+}
+
+export interface ReceiptListItem {
+  id: string;
+  number: string;
+  status: ReceiptStatus;
+  date: string;
+  receivedFrom: string;
+  amountPaise: number;
+  paymentMethod: PaymentMethod;
+  linked: boolean;
+}
+
+export interface ApiErrorBody {
+  error: { code: string; message: string; fields?: Record<string, string> };
+}
