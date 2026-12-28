@@ -24,6 +24,15 @@ allprojects {
     }
 }
 
+// The file plugin asks for a separate Java 21 installation. Android Studio's newer Java builds the same Java 21 output.
+subprojects {
+    if (name == 'capacitor-filesystem') {
+        afterEvaluate {
+            kotlin.jvmToolchain(JavaVersion.current().majorVersion as int)
+        }
+    }
+}
+
 task clean(type: Delete) {
     delete rootProject.buildDir
 }
