@@ -54,7 +54,7 @@ it("opens on the person's receipts, and one can be viewed and downloaded but not
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
   }
   for (const name of [/reissue/i, /whatsapp/i]) expect(screen.queryByRole("link", { name })).not.toBeInTheDocument();
-  await userEvent.click(screen.getAllByRole("link", { name: "My receipts" }).at(-1)!);
+  await userEvent.click(screen.getByRole("link", { name: "Back" }));
   expect(await screen.findByRole("heading", { name: "My receipts" })).toBeInTheDocument();
   expect(calls).not.toContain("GET /receipts");
 });

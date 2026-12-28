@@ -1,53 +1,121 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RECEIPT_HEIGHT, RECEIPT_WIDTH } from "@receipt/shared";
+import { Icon } from "./Icon";
 import { Button } from "./ui";
 
-/** Shows the server's receipt page scaled to fit. The sandbox stops it running anything. */
-export function ReceiptFrame({ html, title, printable = false }: { html: string; title: string; printable?: boolean }) {
+interface Props {
+  html: string;
+  title: string;
+}
+
+/** The server's receipt page scaled to the width it is given. The sandbox stops it running anything. */
+function Drawing({ html, title }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(0.4);
-  const [zoomed, setZoomed] = useState(false);
+  const [scale, setScale] = useState(0.4);
   useLayoutEffect(() => {
     const element = box.current;
     if (!element || typeof ResizeObserver === "undefined") return;
-    const measure = () => element.clientWidth && setFit(element.clientWidth / RECEIPT_WIDTH);
+    const measure = () => element.clientWidth && setScale(element.clientWidth / RECEIPT_WIDTH);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
-  // On a phone the whole receipt fits, but its text is tiny. Full size can be read by scrolling sideways.
-  const small = fit < 0.8;
-  const full = zoomed && small;
   return (
-    <div data-print={printable || undefined}>
+    <div ref={box} className="receipt-page w-full overflow-hidden" style={{ aspectRatio: `${RECEIPT_WIDTH} / ${RECEIPT_HEIGHT}` }}>
+      <iframe
+        title={title}
+        sandbox=""
+        srcDoc={html}
+        width={RECEIPT_WIDTH}
+        height={RECEIPT_HEIGHT}
+        // Lets a finger that starts on the receipt scroll the page.
+        className="pointer-events-none block max-w-none origin-top-left border-0"
+        style={{ transform: `scale(${scale})` }}
+      />
+    </div>
+  );
+}
+
+export function ReceiptFrame({ image, printable = false, ...receipt }: Props & { image?: Blob | undefined; printable?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
       <div
-        ref={box}
+        data-print={printable || undefined}
+        className="overflow-hidden rounded-xl shadow-md ring-1 ring-line print:rounded-none print:shadow-none print:ring-0"
+      >
+        <Drawing {...receipt} />
+      </div>
+      <Button variant="secondary" className="mt-3 w-full sm:w-auto" onClick={() => setOpen(true)}>
+        <Icon name="view" />
+        Preview
+      </Button>
+      {open && <Viewer {...receipt} image={image} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** Fills the screen with the receipt's image, or with its drawing while there is no image. */
+function Viewer({ html, title, image, onClose }: Props & { image: Blob | undefined; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [zoomed, setZoomed] = useState(false);
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    const element = dialog.current;
+    element?.showModal();
+    return () => element?.close();
+  }, []);
+  useEffect(() => {
+    if (!image) return;
+    const next = URL.createObjectURL(image);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [image]);
+  const barButton =
+    "inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center gap-2 rounded-lg px-3 font-semibold hover:bg-white/10 active:bg-white/20";
+  return (
+    <dialog
+      ref={dialog}
+      aria-label={`${title}, preview`}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className="on-dark m-0 h-dvh max-h-none w-full max-w-none flex-col bg-neutral-900 text-white open:flex"
+    >
+      <div className="page-x flex shrink-0 items-center gap-1 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2">
+        <p className="min-w-0 flex-1 font-semibold break-words">{title}</p>
+        <button type="button" className={barButton} onClick={() => setZoomed(!zoomed)}>
+          <Icon name={zoomed ? "zoomOut" : "zoomIn"} />
+          {zoomed ? "Zoom out" : "Zoom in"}
+        </button>
+        <button type="button" aria-label="Close preview" className={barButton} onClick={onClose}>
+          <Icon name="close" />
+        </button>
+      </div>
+      <div
         data-scroll
-        {...(full && { tabIndex: 0, role: "group", "aria-label": `${title}, full size` })}
-        className={`w-full rounded-lg shadow-md ring-1 ring-line print:rounded-none print:shadow-none print:ring-0 ${full ? "overflow-x-auto overscroll-x-contain" : "overflow-hidden"}`}
+        role="group"
+        aria-label={title}
+        tabIndex={0}
+        className="flex min-h-0 flex-1 overflow-auto overscroll-contain p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"
       >
         <div
-          className="receipt-page overflow-hidden"
-          style={{ width: full ? RECEIPT_WIDTH : "100%", aspectRatio: `${RECEIPT_WIDTH} / ${RECEIPT_HEIGHT}` }}
+          className="m-auto shrink-0 bg-white"
+          style={{
+            width: zoomed
+              ? `max(${RECEIPT_WIDTH}px, 150%)`
+              : `min(100%, calc((100dvh - 6rem) * ${RECEIPT_WIDTH / RECEIPT_HEIGHT}))`,
+          }}
         >
-          <iframe
-            title={title}
-            sandbox=""
-            srcDoc={html}
-            width={RECEIPT_WIDTH}
-            height={RECEIPT_HEIGHT}
-            // Lets a finger that starts on the receipt scroll the page.
-            className="pointer-events-none block max-w-none origin-top-left border-0"
-            style={{ transform: `scale(${full ? 1 : fit})` }}
-          />
+          {url ? (
+            <img src={url} alt={title} width={RECEIPT_WIDTH} height={RECEIPT_HEIGHT} className="block h-auto w-full" />
+          ) : (
+            <Drawing html={html} title={`${title}, preview`} />
+          )}
         </div>
       </div>
-      {small && (
-        <Button variant="secondary" className="mt-2 w-full sm:w-auto print:hidden" onClick={() => setZoomed(!zoomed)}>
-          {full ? "Fit to screen" : "View full size"}
-        </Button>
-      )}
-    </div>
+    </dialog>
   );
 }

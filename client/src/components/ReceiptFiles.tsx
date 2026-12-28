@@ -6,13 +6,17 @@ import { useSignedIn } from "../auth/session";
 import { canShareFile, downloadFile, shareFile, whatsAppUrl } from "../lib/share";
 import { Button, FormError, Spinner } from "./ui";
 
+const actionClass = "px-2! text-[0.9375rem]";
+
 /** Loads a file before it is needed, because phones only allow sharing straight after a tap. */
-function useReceiptFile(receipt: ReceiptDto, format: "png" | "pdf") {
+export function useReceiptFile(receipt: ReceiptDto | undefined, format: "png" | "pdf") {
   const { user: me } = useSignedIn();
   return useQuery({
     // A cancelled receipt gets a new, stamped file.
-    queryKey: ["receipt", me.id, receipt.id, format, receipt.status],
+    queryKey: ["receipt", me.id, receipt?.id, format, receipt?.status],
+    enabled: Boolean(receipt),
     queryFn: async () => {
+      if (!receipt) throw new Error("The receipt has not loaded.");
       const blob = await api.blob(`/receipts/${receipt.id}/${format}`);
       return new File([blob], receiptFileName(receipt, format), { type: blob.type });
     },
@@ -20,7 +24,7 @@ function useReceiptFile(receipt: ReceiptDto, format: "png" | "pdf") {
   });
 }
 
-export function ReceiptFiles({ receipt, canPrint }: { receipt: ReceiptDto; canPrint: boolean }) {
+export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
   const { user: me } = useSignedIn();
   const png = useReceiptFile(receipt, "png");
   const pdf = useReceiptFile(receipt, "pdf");
@@ -42,14 +46,14 @@ export function ReceiptFiles({ receipt, canPrint }: { receipt: ReceiptDto; canPr
 
   const failed = [png, pdf].filter((file) => file.isError);
   const files = [
-    { label: "PNG", shareLabel: "Share image", file: png },
-    { label: "PDF", shareLabel: "Share PDF", file: pdf },
-  ];
+    { label: "PDF", shareLabel: "Share PDF", file: pdf, variant: "primary" },
+    { label: "PNG", shareLabel: "Share image", file: png, variant: "secondary" },
+  ] as const;
   return (
-    <section aria-label="Download, print and share" className="my-4 space-y-2">
-      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-        {files.map(({ label, file }) => (
-          <Button key={label} disabled={!file.data} onClick={() => file.data && downloadFile(file.data)}>
+    <section aria-label="Download and share" className="card space-y-3 p-4">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] xl:grid-cols-2">
+        {files.map(({ label, file, variant }) => (
+          <Button key={label} variant={variant} className={actionClass} disabled={!file.data} onClick={() => file.data && downloadFile(file.data)}>
             Download {label}
           </Button>
         ))}
@@ -58,15 +62,13 @@ export function ReceiptFiles({ receipt, canPrint }: { receipt: ReceiptDto; canPr
             <Button
               key={shareLabel}
               variant="secondary"
+              className={actionClass}
               disabled={!file.data}
               onClick={() => file.data && void share(file.data)}
             >
               {shareLabel}
             </Button>
           ))}
-        <Button variant="secondary" className="max-sm:col-span-2" disabled={!canPrint} onClick={() => window.print()}>
-          Print
-        </Button>
       </div>
       {(png.isFetching || pdf.isFetching) && (
         <p role="status" className="flex items-center gap-2 text-muted">
@@ -82,19 +84,15 @@ export function ReceiptFiles({ receipt, canPrint }: { receipt: ReceiptDto; canPr
         </div>
       )}
       {attach && (
-        <p role="status" className="rounded-lg bg-sky-100 px-3 py-2 text-sky-900">
-          <strong className="break-words">{attach}</strong> was downloaded. In the WhatsApp chat, attach that file and send it.
-        </p>
-      )}
-      {me.role === "ADMIN" && (
-        <a
-          href={chat}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center font-medium text-brand underline"
-        >
-          Open WhatsApp chat
-        </a>
+        <div role="status" className="rounded-lg bg-sky-100 px-3 py-2 text-sky-900">
+          <p>
+            <strong className="break-words">{attach}</strong> was downloaded. In the WhatsApp chat, attach that file and send it.
+          </p>
+          {/* Needed when the browser has blocked the chat from opening by itself. */}
+          <a href={chat} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center font-semibold underline">
+            Open WhatsApp chat
+          </a>
+        </div>
       )}
     </section>
   );

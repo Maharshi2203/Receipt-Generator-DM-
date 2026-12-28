@@ -4,16 +4,19 @@ import { Link, useParams } from "react-router";
 import { PAYMENT_METHODS, cancelReceiptSchema, formatReceiptDate, formatRupees, type ReceiptDto } from "@receipt/shared";
 import { ApiError, api } from "../api/client";
 import { useSignedIn } from "../auth/session";
-import { ReceiptFiles } from "../components/ReceiptFiles";
+import { BackLink } from "../components/BackLink";
+import { ReceiptFiles, useReceiptFile } from "../components/ReceiptFiles";
 import { ReceiptFrame } from "../components/ReceiptFrame";
 import { UserPicker, type PickedUser } from "../components/UserPicker";
 import {
   Button,
+  Details,
   Dialog,
   EmptyState,
   ErrorState,
   FormError,
   Loading,
+  PageHeader,
   StatusBadge,
   TextField,
   buttonClass,
@@ -34,6 +37,7 @@ export function ReceiptPage() {
     queryFn: () => api.html(`/receipts/${id}/html`),
     enabled: receipt.isSuccess,
   });
+  const image = useReceiptFile(receipt.data, "png");
   const updated = (next: ReceiptDto) => {
     client.setQueryData(["receipt", me.id, id], next);
     void client.invalidateQueries({ queryKey: ["receipts"] });
@@ -58,7 +62,6 @@ export function ReceiptPage() {
   const cancelled = data.status === "CANCELLED";
   const rows: [string, ReactNode][] = [
     ["Received from", data.receivedFrom],
-    ["Amount", `₹${formatRupees(data.amountPaise)}`],
     ["Date", formatReceiptDate(data.date)],
     [
       "Payment",
@@ -86,21 +89,22 @@ export function ReceiptPage() {
 
   return (
     <>
-      {back}
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-bold">Receipt {data.number}</h1>
-        <StatusBadge status={data.status} />
-      </div>
+      <BackLink />
+      <PageHeader title={`Receipt ${data.number}`} badge={<StatusBadge status={data.status} />} />
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_20rem] print:block">
+        <div className="min-w-0">
       {html.isPending ? (
         <Loading label="Drawing the receipt" />
       ) : html.isError ? (
         <ErrorState error={html.error} onRetry={() => void html.refetch()} />
       ) : (
-        <ReceiptFrame html={html.data} title={`Receipt ${data.number}`} printable />
+        <ReceiptFrame html={html.data} title={`Receipt ${data.number}`} image={image.data} printable />
       )}
-      <ReceiptFiles key={data.status} receipt={data} canPrint={html.isSuccess} />
+        </div>
+        <div className="min-w-0 space-y-5">
+      <ReceiptFiles key={data.status} receipt={data} />
       {admin && (
-        <div className="my-4 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 empty:hidden *:flex-1 *:whitespace-nowrap">
           {!admin.linkedUser && (
             <Button variant="secondary" onClick={() => setOpen("link")}>
               Link to an account
@@ -118,14 +122,17 @@ export function ReceiptPage() {
           )}
         </div>
       )}
-      <dl className="divide-y divide-line rounded-xl border border-line bg-white shadow-xs px-4">
-        {rows.map(([label, value]) => (
-          <div key={label} className="py-3 sm:grid sm:grid-cols-3">
-            <dt className="text-muted">{label}</dt>
-            <dd className="font-medium break-words sm:col-span-2">{value}</dd>
-          </div>
-        ))}
-      </dl>
+          <section aria-label="Details" className="card">
+            <div className="border-b border-line px-5 py-4">
+              <p className="text-sm text-muted">Amount</p>
+              <p className={`text-2xl font-bold tabular-nums ${cancelled ? "text-muted line-through" : ""}`}>
+                ₹{formatRupees(data.amountPaise)}
+              </p>
+            </div>
+            <Details rows={rows} stacked />
+          </section>
+        </div>
+      </div>
       {open === "cancel" && <CancelDialog receipt={data} onClose={() => setOpen(undefined)} onDone={updated} />}
       {open === "link" && <LinkDialog receipt={data} onClose={() => setOpen(undefined)} onDone={updated} />}
     </>

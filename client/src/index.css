@@ -1,9 +1,12 @@
 @import "tailwindcss";
 
-/* Colours come from the printed receipt: red ink on pale green paper. */
+/* Colours come from the printed receipt and the medallion: red ink, pale green paper and gold. */
 @theme {
-  --color-paper: #eaf1ed;
-  --color-line: #cbd8d1;
+  --font-sans: "App Sans", "Noto Sans Devanagari", "Nirmala UI", system-ui, sans-serif;
+  --color-paper: #f1f5f3;
+  --color-line: #d8e1dc;
+  --color-maroon: #5c1512;
+  --color-gold: #dfb257;
   --color-ink: #2b1d1c;
   --color-muted: #5f5654;
   --color-brand: #a3231f;
@@ -22,6 +25,9 @@
   :focus-visible {
     outline: 3px solid var(--color-brand);
     outline-offset: 2px;
+  }
+  .on-dark :focus-visible {
+    outline-color: var(--color-gold);
   }
   /* Keeps a focused field clear of the header, and the page still behind a pop-up. */
   html {
@@ -42,6 +48,9 @@
 }
 
 @layer components {
+  .card {
+    @apply rounded-xl border border-line bg-white shadow-xs;
+  }
   /* Side margins that also clear a phone's notch. */
   .page-x {
     padding-left: max(1rem, env(safe-area-inset-left));

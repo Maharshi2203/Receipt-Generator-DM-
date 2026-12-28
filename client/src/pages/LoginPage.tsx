@@ -4,6 +4,7 @@ import { Navigate, NavLink, useSearchParams } from "react-router";
 import { loginSchema, signUpSchema, type Session } from "@receipt/shared";
 import { api } from "../api/client";
 import { HOME, replaceSession, useSession } from "../auth/session";
+import { EntryLayout } from "../components/Shell";
 import { Button, FormError, TextField } from "../components/ui";
 import { useForm } from "../lib/hooks";
 
@@ -11,10 +12,10 @@ function EntryTabs({ title, children }: { title: string; children: ReactNode }) 
   const { data: session } = useSession();
   if (session) return <Navigate to={HOME} replace />;
   return (
-    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-8">
+    <EntryLayout>
       <h1 className="sr-only">{title}</h1>
-      <div className="overflow-hidden rounded-2xl border border-line bg-white">
-        <nav aria-label="Sign in or sign up" className="grid grid-cols-2 border-b border-line">
+      <div className="card p-5 shadow-lg sm:p-8">
+        <nav aria-label="Sign in or sign up" className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-paper p-1">
           {[
             { to: "/login", label: "Sign in" },
             { to: "/signup", label: "Sign up" },
@@ -23,16 +24,16 @@ function EntryTabs({ title, children }: { title: string; children: ReactNode }) 
               key={tab.to}
               to={tab.to}
               className={({ isActive }) =>
-                `flex min-h-13 items-center justify-center border-b-3 text-lg font-semibold ${isActive ? "border-brand text-brand" : "border-transparent text-muted hover:text-ink"}`
+                `flex min-h-11 items-center justify-center rounded-lg font-semibold transition-colors ${isActive ? "bg-white text-brand shadow-sm" : "text-muted hover:text-ink"}`
               }
             >
               {tab.label}
             </NavLink>
           ))}
         </nav>
-        <div className="p-5">{children}</div>
+        {children}
       </div>
-    </main>
+    </EntryLayout>
   );
 }
 

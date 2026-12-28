@@ -4,7 +4,7 @@ import type { Page, ReceiptListItem } from "@receipt/shared";
 import { api, query } from "../api/client";
 import { useSignedIn } from "../auth/session";
 import { ReceiptList } from "../components/ReceiptList";
-import { EmptyState, ErrorState, Loading } from "../components/ui";
+import { EmptyState, ErrorState, Loading, PageHeader } from "../components/ui";
 
 /** What a user sees first: only receipts linked to their own account. */
 export function MyReceiptsPage() {
@@ -17,7 +17,7 @@ export function MyReceiptsPage() {
   });
   return (
     <>
-      <h1 className="mb-4 text-2xl font-bold">My receipts</h1>
+      <PageHeader title="My receipts" />
       {receipts.isPending ? (
         <Loading label="Loading your receipts" />
       ) : receipts.isError ? (

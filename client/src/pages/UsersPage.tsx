@@ -3,14 +3,18 @@ import { useState } from "react";
 import { createUserSchema, type Page, type UserDto, type UserWithLink } from "@receipt/shared";
 import { api, query } from "../api/client";
 import { useSignedIn } from "../auth/session";
+import { BackLink } from "../components/BackLink";
+import { Icon } from "../components/Icon";
 import { LinkPanel } from "../components/LinkPanel";
 import {
+  Avatar,
   Button,
   Dialog,
   EmptyState,
   ErrorState,
   FormError,
   Loading,
+  PageHeader,
   Pager,
   SelectField,
   StatusBadge,
@@ -45,13 +49,17 @@ export function UsersPage() {
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold">Users</h1>
-        <Button onClick={() => setOpen({ type: "add" })}>Add user</Button>
-      </div>
-      <div className="mb-4 grid gap-3 sm:grid-cols-[1fr_14rem]">
+      <BackLink />
+      <PageHeader title="Users">
+        <Button onClick={() => setOpen({ type: "add" })}>
+          <Icon name="plus" />
+          Add user
+        </Button>
+      </PageHeader>
+      <div className="card mb-5 grid gap-4 p-4 sm:grid-cols-[1fr_14rem]">
         <TextField
-          label="Search by name, username or phone"
+          label="Search"
+          placeholder="Name, username or phone"
           type="search"
           maxLength={100}
           value={search}
@@ -80,26 +88,32 @@ export function UsersPage() {
       ) : users.isError ? (
         <ErrorState error={users.error} onRetry={() => void users.refetch()} />
       ) : users.data.items.length === 0 ? (
-        <EmptyState title="No one matches">Try a different search or status.</EmptyState>
+        <EmptyState title="No one matches" icon="search">Try a different search or status.</EmptyState>
       ) : (
         <>
-          <ul className="divide-y divide-line rounded-xl border border-line bg-white shadow-xs">
+          <p role="status" className="mb-2 text-sm text-muted">
+            {users.data.total} {users.data.total === 1 ? "person" : "people"}
+          </p>
+          <ul className="card divide-y divide-line">
             {users.data.items.map((user) => (
-              <li key={user.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <li key={user.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                <Avatar name={user.name} className={user.role === "ADMIN" ? "bg-maroon text-white" : "bg-line text-ink"} />
                 <div className="min-w-0">
                   <p className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold break-words">{user.name}</span>
-                    {user.role === "ADMIN" && <span className="text-sm font-medium text-brand">Admin</span>}
+                    {user.role === "ADMIN" && <span className="rounded-full bg-brand-soft px-2.5 py-0.5 text-sm font-medium text-brand">Admin</span>}
                     <StatusBadge status={user.status} />
                   </p>
-                  <p className="text-muted">
+                  <p className="break-words text-muted">
                     {user.username} · {formatPhone(user.phone)}
                   </p>
                 </div>
+                </div>
                 {user.id === me.id ? (
-                  <span className="text-muted">You</span>
+                  <span className="font-medium text-muted max-sm:ml-13">You</span>
                 ) : (
-                  <div className="flex shrink-0 flex-wrap gap-2">
+                  <div className="flex shrink-0 flex-wrap gap-2 max-sm:*:flex-1">
                     {user.status === "INACTIVE" ? (
                       <Button
                         variant="secondary"

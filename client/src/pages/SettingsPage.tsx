@@ -3,8 +3,10 @@ import { useId, useState } from "react";
 import { MAX_IMAGE_BYTES, settingsSchema, type ImageKind, type SettingsDto } from "@receipt/shared";
 import { api } from "../api/client";
 import { SESSION_KEY, useSignedIn } from "../auth/session";
+import { BackLink } from "../components/BackLink";
+import { Icon } from "../components/Icon";
 import { ReceiptFrame } from "../components/ReceiptFrame";
-import { Alert, Button, ErrorState, Loading, FormError, TextField, buttonClass } from "../components/ui";
+import { Alert, Button, ErrorState, Loading, FormError, PageHeader, TextField, buttonClass } from "../components/ui";
 import { useForm } from "../lib/hooks";
 
 export function SettingsPage() {
@@ -24,17 +26,19 @@ export function SettingsPage() {
   if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
   const { missing, images } = settings.data;
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Settings</h1>
-        <p className="text-muted">These appear on new receipts. Receipts already issued keep the details they had.</p>
-      </div>
+    <>
+      <BackLink />
+      <PageHeader title="Settings" intro="Used on new receipts only." />
       {missing.length > 0 && (
-        <p className="rounded-lg bg-amber-100 px-3 py-2 text-amber-900">
+        <p className="mb-5 rounded-lg bg-amber-100 px-3 py-2.5 text-amber-900">
           Add the {missing.join(" and ")} before issuing receipts.
         </p>
       )}
-      <section aria-label="Sample receipt">
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <section aria-labelledby="sample" className="card min-w-0 p-5 xl:sticky xl:top-8 xl:order-2">
+          <h2 id="sample" className="mb-3 text-lg font-semibold">
+            Sample receipt
+          </h2>
         {preview.isPending ? (
           <Loading label="Drawing a sample" />
         ) : preview.isError ? (
@@ -43,8 +47,9 @@ export function SettingsPage() {
           <ReceiptFrame html={preview.data} title="Sample receipt" />
         )}
       </section>
+        <div className="min-w-0 space-y-5">
       <DetailsForm settings={settings.data} onSaved={saved} />
-      <section className="rounded-xl border border-line bg-white shadow-xs p-4">
+      <section className="card p-5">
         <h2 className="text-lg font-semibold">Images</h2>
         <p className="mb-2 text-muted">PNG, JPEG or WebP, up to 8 MB.</p>
         <div className="divide-y divide-line">
@@ -53,7 +58,9 @@ export function SettingsPage() {
           <ImageRow kind="signature" label="Signature" hint="Dark ink on plain white paper. The paper is removed for you." present={images.signature} onSaved={saved} />
         </div>
       </section>
-    </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -73,7 +80,7 @@ function DetailsForm({ settings, onSaved }: { settings: SettingsDto; onSaved: (n
       onSubmit={form.onSubmit}
       onChange={() => setDone(false)}
       noValidate
-      className="space-y-4 rounded-xl border border-line bg-white shadow-xs p-4"
+      className="card space-y-4 p-5"
     >
       <h2 className="text-lg font-semibold">Details</h2>
       <TextField
@@ -105,7 +112,14 @@ function DetailsForm({ settings, onSaved }: { settings: SettingsDto; onSaved: (n
         <Button type="submit" busy={form.busy}>
           Save details
         </Button>
-        <span role="status">{done ? "Saved" : ""}</span>
+        <span role="status" className="flex items-center gap-1.5 font-medium text-emerald-800">
+          {done && (
+            <>
+              <Icon name="check" />
+              Saved
+            </>
+          )}
+        </span>
       </div>
     </form>
   );

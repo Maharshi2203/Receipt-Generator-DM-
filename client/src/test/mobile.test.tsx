@@ -39,13 +39,21 @@ it("closes the menu from the backdrop but not from inside it, and signs out from
   await waitFor(() => expect(calls).toContain("POST /auth/logout"));
 });
 
-it("shows a small receipt at full size and back", async () => {
-  render(<ReceiptFrame html="<p>receipt</p>" title="Receipt #0001" />);
-  await userEvent.click(screen.getByRole("button", { name: "View full size" }));
-  expect(screen.getByRole("group", { name: "Receipt #0001, full size" })).toBeInTheDocument();
-  expect(screen.getByTitle("Receipt #0001")).toHaveStyle({ transform: "scale(1)" });
-  await userEvent.click(screen.getByRole("button", { name: "Fit to screen" }));
-  expect(screen.queryByRole("group")).not.toBeInTheDocument();
+it("previews a receipt as an image inside the app", async () => {
+  URL.createObjectURL = vi.fn(() => "blob:receipt");
+  URL.revokeObjectURL = vi.fn();
+  const { rerender } = render(<ReceiptFrame html="<p>receipt</p>" title="Receipt #0001" />);
+  await userEvent.click(screen.getByRole("button", { name: "Preview" }));
+  const preview = screen.getByRole("dialog", { name: "Receipt #0001, preview" });
+  // Until the image is ready, the drawing is shown.
+  expect(within(preview).getByTitle("Receipt #0001, preview")).toBeInTheDocument();
+  rerender(<ReceiptFrame html="<p>receipt</p>" title="Receipt #0001" image={new Blob(["png"])} />);
+  expect(within(preview).getByRole("img", { name: "Receipt #0001" })).toHaveAttribute("src", "blob:receipt");
+  await userEvent.click(within(preview).getByRole("button", { name: "Zoom in" }));
+  expect(within(preview).getByRole("button", { name: "Zoom out" })).toBeInTheDocument();
+  await userEvent.click(within(preview).getByRole("button", { name: "Close preview" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:receipt");
 });
 
 it("offers to load again instead of going blank when a page fails", () => {

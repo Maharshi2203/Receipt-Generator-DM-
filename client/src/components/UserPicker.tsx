@@ -5,7 +5,7 @@ import { api, query } from "../api/client";
 import { useSignedIn } from "../auth/session";
 import { formatPhone } from "../lib/format";
 import { useDebounced } from "../lib/hooks";
-import { Button, FormError, Spinner, TextField } from "./ui";
+import { Avatar, Button, FormError, Spinner, TextField } from "./ui";
 
 export type PickedUser = Pick<UserDto, "id" | "name" | "phone">;
 
@@ -32,7 +32,8 @@ export function UserPicker({
   if (value) {
     return (
       <div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-paper px-3 py-2">
-        <div className="min-w-0">
+        <Avatar name={value.name} className="bg-maroon text-white" />
+        <div className="min-w-0 flex-1">
           <p className="font-semibold break-words">{value.name}</p>
           <p className="text-sm text-muted">{formatPhone(value.phone)}</p>
         </div>
@@ -46,9 +47,10 @@ export function UserPicker({
     <div className="space-y-2">
       <TextField
         label="Find the person"
+        hindi="व्यक्ति खोजें"
         type="search"
         autoComplete="off"
-        hint="Type part of their name, username or phone number"
+        placeholder="Name, username or phone"
         maxLength={100}
         value={search}
         onChange={(event) => setSearch(event.target.value)}
@@ -66,7 +68,7 @@ export function UserPicker({
         <FormError error={results.error} />
         {term && results.data?.items.length === 0 && <p className="text-muted">No one matches. Add them under Users first.</p>}
         {term && results.data && results.data.items.length > 0 && (
-          <ul className="divide-y divide-line rounded-lg border border-line">
+          <ul className="divide-y divide-line overflow-hidden rounded-lg border border-line">
             {results.data.items.map((user) => (
               <li key={user.id}>
                 <button

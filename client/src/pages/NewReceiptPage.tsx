@@ -18,9 +18,23 @@ import {
 } from "@receipt/shared";
 import { api } from "../api/client";
 import { useSignedIn } from "../auth/session";
+import { BackLink } from "../components/BackLink";
+import { Icon } from "../components/Icon";
 import { ReceiptFrame } from "../components/ReceiptFrame";
 import { UserPicker, type PickedUser } from "../components/UserPicker";
-import { Button, EmptyState, ErrorState, FormError, Loading, SelectField, TextField, buttonClass } from "../components/ui";
+import {
+  Both,
+  Button,
+  EmptyState,
+  ErrorState,
+  FormError,
+  Hindi,
+  Loading,
+  PageHeader,
+  SelectField,
+  TextField,
+  buttonClass,
+} from "../components/ui";
 import { useForm } from "../lib/hooks";
 
 export function NewReceiptPage() {
@@ -39,7 +53,7 @@ export function NewReceiptPage() {
   if (original.isError) return <ErrorState error={original.error} onRetry={() => void original.refetch()} />;
   if (settings.data.missing.length) {
     return (
-      <EmptyState title="Finish your settings first">
+      <EmptyState title="Finish your settings first" icon="settings">
         <p className="mb-4">Add the {settings.data.missing.join(" and ")}. Receipts cannot be changed once issued.</p>
         <Link to="/settings" className={buttonClass()}>
           Open settings
@@ -81,25 +95,33 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
   const { errors } = form;
 
   return (
-    <>
+    <div className="max-w-3xl">
+      {!preview && <BackLink />}
+      <Steps current={preview ? 1 : 0} />
       {preview && (
-        <section aria-label="Check the receipt" className="space-y-4">
-          <h1 className="text-2xl font-bold">Check before issuing</h1>
-          <p className="text-muted">
-            The number is added when you issue it. After that it cannot be edited, only cancelled.
-          </p>
+        <section aria-label="Check the receipt" className="space-y-5">
+          <PageHeader
+            title="Check before issuing"
+            intro={
+              <>
+                After issuing, it can only be cancelled. <Hindi>जारी होने के बाद केवल रद्द हो सकती है।</Hindi>
+              </>
+            }
+          />
           <ReceiptFrame html={preview.html} title="Receipt preview" />
-          <dl className="rounded-xl border border-line bg-white shadow-xs px-4 py-3">
-            <dt className="text-muted">Amount</dt>
-            <dd className="text-xl font-bold">₹{formatRupees(preview.content.amountPaise)}</dd>
+          <dl className="card flex flex-wrap items-baseline justify-between gap-x-4 px-5 py-4">
+            <dt className="text-muted">
+              Amount <Hindi>राशि</Hindi>
+            </dt>
+            <dd className="text-2xl font-bold tabular-nums">₹{formatRupees(preview.content.amountPaise)}</dd>
           </dl>
           <FormError error={issue.error} />
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
             <Button variant="secondary" disabled={issue.isPending} onClick={() => setPreview(undefined)}>
-              Go back
+              <Both english="Go back" hindi="वापस जाएँ" />
             </Button>
             <Button busy={issue.isPending} onClick={() => issue.mutate(preview.content)}>
-              Issue receipt
+              <Both english="Issue receipt" hindi="रसीद जारी करें" />
             </Button>
           </div>
         </section>
@@ -117,23 +139,22 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
           else form.onSubmit(event);
         }}
         noValidate
-        className="space-y-6"
+        className="space-y-5"
       >
-        <div>
-          <h1 className="text-2xl font-bold">{original ? `Reissue ${original.number}` : "New receipt"}</h1>
-          {original && <p className="text-muted">Correct what was wrong. The new receipt gets its own number.</p>}
-        </div>
+        <PageHeader
+          title={original ? `Reissue ${original.number}` : "New receipt"}
+        />
         {original && <input type="hidden" name="replacesReceiptId" value={original.id} />}
 
-        <Section title="Who paid">
+        <Section title="Who paid" hindi="किसने भुगतान किया">
           <div role="radiogroup" aria-label="Recipient" className="grid gap-2 sm:grid-cols-2">
             {[
-              { value: true, label: "Has an account", hint: "They can see and download it" },
-              { value: false, label: "One-time recipient", hint: "You can link an account later" },
+              { value: true, label: "Has an account", hindi: "खाता है" },
+              { value: false, label: "One-time recipient", hindi: "एक बार के लिए" },
             ].map((option) => (
               <label
                 key={option.label}
-                className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${hasAccount === option.value ? "border-brand bg-brand-soft" : "border-line"}`}
+                className={`flex cursor-pointer gap-3 rounded-lg border p-3 ${hasAccount === option.value ? "border-brand bg-brand-soft" : "border-line hover:bg-paper"}`}
               >
                 <input
                   type="radio"
@@ -146,8 +167,9 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
                   className="mt-0.5 size-5 shrink-0 accent-brand"
                 />
                 <span>
-                  <span className="block font-medium">{option.label}</span>
-                  <span className="text-sm text-muted">{option.hint}</span>
+                  <span className="block font-semibold">
+                    {option.label} <Hindi className="text-muted">{option.hindi}</Hindi>
+                  </span>
                 </span>
               </label>
             ))}
@@ -168,6 +190,7 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
           ) : (
             <TextField
               label="WhatsApp number (optional)"
+              hindi="व्हाट्सऐप नंबर"
               name="recipientPhone"
               type="tel"
               autoComplete="off"
@@ -177,40 +200,42 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
           )}
         </Section>
 
-        <Section title="On the receipt">
+        <Section title="On the receipt" hindi="रसीद पर">
           <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">
-            <SelectField label="Title" name="title" defaultValue={original?.title ?? "SHRIMAN"} error={errors.title}>
+            <SelectField label="Title" hindi="संबोधन" name="title" defaultValue={original?.title ?? "SHRIMAN"} error={errors.title}>
               {TITLE_KEYS.map((key) => (
                 <option key={key} value={key}>
-                  {TITLES[key].hindi}, {TITLES[key].english}
+                  {TITLES[key].english} / {TITLES[key].hindi}
                 </option>
               ))}
             </SelectField>
             <TextField
               label="Received from"
+              hindi="किनसे प्राप्त"
               name="receivedFrom"
               autoComplete="off"
               maxLength={80}
               value={name}
               onChange={(event) => setName(event.target.value)}
-              hint="Printed exactly as typed. Hindi, Gujarati and English all work."
               error={errors.receivedFrom}
             />
             <SelectField
               label="Relation (optional)"
+              hindi="संबंध"
               name="relation"
               defaultValue={original?.relation ?? ""}
               error={errors.relation}
             >
-              <option value="">None</option>
+              <option value="">None / कोई नहीं</option>
               {RELATION_KEYS.map((key) => (
                 <option key={key} value={key}>
-                  {RELATIONS[key].hindi}, {RELATIONS[key].english}
+                  {RELATIONS[key].english} / {RELATIONS[key].hindi}
                 </option>
               ))}
             </SelectField>
             <TextField
               label="Relative's name (optional)"
+              hindi="संबंधी का नाम"
               name="relativeName"
               autoComplete="off"
               maxLength={80}
@@ -220,6 +245,7 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
           </div>
           <TextField
             label="Place (optional)"
+              hindi="स्थान"
             name="place"
             autoComplete="off"
             maxLength={80}
@@ -228,19 +254,20 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
           />
         </Section>
 
-        <Section title="Payment">
+        <Section title="Payment" hindi="भुगतान">
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               label="Amount in rupees"
+              hindi="राशि (रुपये में)"
               name="amount"
               inputMode="decimal"
               autoComplete="off"
               defaultValue={original ? formatRupees(original.amountPaise) : ""}
-              hint="The amount in words is written for you"
               error={errors.amount ?? errors.amountPaise}
             />
             <TextField
               label="Date"
+              hindi="दिनांक"
               name="date"
               type="date"
               max={todayInIndia()}
@@ -249,6 +276,7 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
             />
             <SelectField
               label="Payment method"
+              hindi="भुगतान विधि"
               name="paymentMethod"
               value={method}
               onChange={(event) => setMethod(event.target.value as PaymentMethod)}
@@ -256,7 +284,7 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
             >
               {PAYMENT_METHOD_KEYS.map((key) => (
                 <option key={key} value={key}>
-                  {PAYMENT_METHODS[key].english}
+                  {PAYMENT_METHODS[key].english} / {PAYMENT_METHODS[key].hindi}
                 </option>
               ))}
             </SelectField>
@@ -264,6 +292,7 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
               label={
                 method === "CASH" ? "Reference number (optional)" : method === "CHEQUE" ? "Cheque number" : "Reference number"
               }
+              hindi={method === "CASH" ? "संदर्भ संख्या" : method === "CHEQUE" ? "चेक नंबर" : "संदर्भ संख्या"}
               name="referenceNumber"
               autoComplete="off"
               maxLength={40}
@@ -273,29 +302,63 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
           </div>
           <TextField
             label="Note (optional)"
+              hindi="टिप्पणी"
             name="note"
             autoComplete="off"
             maxLength={40}
             defaultValue={original?.note ?? ""}
-            hint="Printed beside the amount, such as मुख्य यजमान"
+            placeholder="मुख्य यजमान"
             error={errors.note}
           />
         </Section>
 
         <FormError error={form.error} />
-        <Button type="submit" busy={form.busy} className="w-full sm:w-auto">
-          Preview receipt
-        </Button>
+        <div className="sm:text-right">
+          <Button type="submit" busy={form.busy} className="w-full sm:w-auto">
+            <Both english="Preview receipt" hindi="रसीद देखें" />
+          </Button>
+        </div>
       </form>
-    </>
+    </div>
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+function Section({ title, hindi, children }: { title: string; hindi: string; children: ReactNode }) {
   return (
-    <fieldset className="min-w-0 space-y-4 rounded-xl border border-line bg-white shadow-xs p-4">
-      <legend className="px-1 text-lg font-semibold">{title}</legend>
-      {children}
+    <fieldset className="card min-w-0">
+      {/* Floating a legend takes it off the border line, so it can be a normal heading. */}
+      <legend className="float-left w-full border-b border-line px-5 py-3.5 text-lg font-semibold">
+        {title} <Hindi className="text-base text-muted">{hindi}</Hindi>
+      </legend>
+      <div className="clear-both space-y-4 p-5">{children}</div>
     </fieldset>
+  );
+}
+
+function Steps({ current }: { current: number }) {
+  return (
+    <ol aria-label="Progress" className="mb-5 flex items-center gap-3 text-sm font-semibold">
+      {[
+        { label: "Fill in", hindi: "भरें" },
+        { label: "Check and issue", hindi: "जाँचें और जारी करें" },
+      ].map(({ label, hindi }, index) => (
+        <li
+          key={label}
+          aria-current={index === current ? "step" : undefined}
+          className={`flex items-center gap-2 ${index === current ? "text-brand" : "text-muted"}`}
+        >
+          {index > 0 && <span aria-hidden="true" className="mr-1 h-px w-8 bg-muted/40" />}
+          <span
+            aria-hidden="true"
+            className={`grid size-7 shrink-0 place-items-center rounded-full border ${index <= current ? "border-brand bg-brand text-white" : "border-muted/50"}`}
+          >
+            {index < current ? <Icon name="check" className="size-4" /> : index + 1}
+          </span>
+          <span>
+            {label} <Hindi>{hindi}</Hindi>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
