@@ -75,12 +75,13 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
   const navigate = useNavigate();
   // One key for this visit, so a repeated tap or a retry can never issue a second receipt.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
-  const [hasAccount, setHasAccount] = useState(!original || Boolean(original.admin?.linkedUser));
+  const [hasAccount, setHasAccount] = useState(Boolean(original?.admin?.linkedUser));
   const [person, setPerson] = useState<PickedUser | null>(original?.admin?.linkedUser ?? null);
   const [name, setName] = useState(original?.receivedFrom ?? "");
   const [title, setTitle] = useState<Title | "">(original?.title ?? "SHRIMAN");
+  // The receipt's place follows the city. A reissued receipt keeps its old place until a city is chosen.
   const [place, setPlace] = useState(original?.place ?? "");
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState(() => members.find((item) => item.city && item.city === original?.place)?.city ?? "");
   const [cityChanges, setCityChanges] = useState(0);
   const [member, setMember] = useState<MemberDto | null>(null);
   const [method, setMethod] = useState<PaymentMethod>(original?.paymentMethod ?? "CASH");
@@ -110,7 +111,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
   const chooseCity = (next: string) => {
     setCity(next);
     setCityChanges(next ? cityChanges + 1 : 0);
-    if (!place || place === city) setPlace(next === NO_CITY ? "" : next);
+    setPlace(next === NO_CITY ? "" : next);
     // Someone from the last city should not stay on the receipt.
     if (next && member && name === member.name && (member.city ?? NO_CITY) !== next) {
       setName("");
@@ -122,6 +123,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
     setName(next.name);
     setTitle(next.title ?? "");
     setPlace(next.city ?? "");
+    setCity(next.city ?? NO_CITY);
     // Members on the list do not need an account.
     if (!person) {
       setHasAccount(false);
@@ -179,13 +181,14 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
         <PageHeader
           title={original ? `Reissue ${original.number}` : "New receipt"}
         />
+        <input type="hidden" name="place" value={place} />
         {original && <input type="hidden" name="replacesReceiptId" value={original.id} />}
 
         <Section title="Who paid" hindi="किसने भुगतान किया">
           <div role="radiogroup" aria-label="Recipient" className="grid gap-2 sm:grid-cols-2">
             {[
-              { value: true, label: "Has an account", hindi: "खाता है" },
               { value: false, label: "One-time recipient", hindi: "एक बार के लिए" },
+              { value: true, label: "Has an account", hindi: "खाता है" },
             ].map((option) => (
               <label
                 key={option.label}
@@ -260,31 +263,23 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
               onPick={chooseMember}
               error={errors.receivedFrom}
             />
-            <SelectField
-              label="Title"
-              hindi="संबोधन"
-              name="title"
-              value={title}
-              onChange={(event) => setTitle(event.target.value as Title)}
-              error={errors.title}
-            >
-              {!title && <option value="">Choose / चुनें</option>}
-              {TITLE_KEYS.map((key) => (
-                <option key={key} value={key}>
-                  {TITLES[key].english} / {TITLES[key].hindi}
-                </option>
-              ))}
-            </SelectField>
-            <TextField
-              label="Place (optional)"
-              hindi="स्थान"
-              name="place"
-              autoComplete="off"
-              maxLength={80}
-              value={place}
-              onChange={(event) => setPlace(event.target.value)}
-              error={errors.place}
-            />
+            <div className="sm:col-span-2 sm:max-w-56">
+              <SelectField
+                label="Title"
+                hindi="संबोधन"
+                name="title"
+                value={title}
+                onChange={(event) => setTitle(event.target.value as Title)}
+                error={errors.title}
+              >
+                {!title && <option value="">Choose / चुनें</option>}
+                {TITLE_KEYS.map((key) => (
+                  <option key={key} value={key}>
+                    {TITLES[key].english} / {TITLES[key].hindi}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
             <SelectField
               label="Relation (optional)"
               hindi="संबंध"

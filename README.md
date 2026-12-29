@@ -54,7 +54,7 @@ There are two ways to add someone:
 
 ### Member list
 
-In **New receipt**, choosing a city shows its members in the name box. Picking one fills in the name, title and place. Any other name can still be typed.
+In **New receipt**, choosing a city shows its members in the name box. Picking one fills in the name and title. The city is also printed as the place on the receipt. Any other name can still be typed.
 
 The list comes from `reference/members.csv`, with the columns `No,Name,City`. That folder is never put on GitHub. To change the list, edit the file in Excel, save it as **CSV UTF-8**, then run `npm.cmd run members`. Receipts already issued do not change.
 

@@ -66,7 +66,7 @@ describe("new receipt", () => {
       },
     });
     renderApp("/receipts/new");
-    await userEvent.click(await screen.findByLabelText(/One-time recipient/));
+    expect(await screen.findByLabelText(/One-time recipient/)).toBeChecked();
     await userEvent.type(screen.getByLabelText("Received from"), "राम शर्मा");
     await userEvent.type(screen.getByLabelText("Amount in rupees"), "1,71,000.50");
     await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
@@ -90,6 +90,7 @@ describe("new receipt", () => {
       { id: "4", name: "रीना गुप्ता", title: null, city: null },
     ];
     const names = () => screen.queryAllByRole("option").filter((o) => o.closest("[role=listbox]")).map((o) => o.textContent);
+    const place = () => new FormData(document.querySelector("form")!).get("place");
     const open = async (extra: Record<string, Handler> = {}) => {
       mockApi({ ...base, "GET /members": () => ({ body: members }), ...extra });
       renderApp("/receipts/new");
@@ -113,13 +114,13 @@ describe("new receipt", () => {
       await userEvent.click(screen.getByRole("option", { name: "अमर वर्मा" }));
       await userEvent.selectOptions(screen.getByLabelText("City"), "नगर दो");
       expect(screen.getByLabelText("Received from")).toHaveValue("");
-      expect(screen.getByLabelText("Place (optional)")).toHaveValue("नगर दो");
+      expect(place()).toBe("नगर दो");
       expect(names()).toEqual(["मोहन गुप्ता"]);
       await userEvent.selectOptions(screen.getByLabelText("City"), "-");
       expect(names()).toEqual(["रीना गुप्ता"]);
       await userEvent.click(screen.getByRole("option", { name: "रीना गुप्ता" }));
       expect(screen.getByLabelText("Title")).toHaveValue("");
-      expect(screen.getByLabelText("Place (optional)")).toHaveValue("");
+      expect(place()).toBe("");
       await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
       expect(screen.getByText("Choose a title")).toBeInTheDocument();
     });
@@ -140,6 +141,9 @@ describe("new receipt", () => {
       expect(names()).toEqual([]);
       await userEvent.type(name, "गुप्ता");
       expect(names()).toEqual(["मोहन गुप्तानगर दो", "रीना गुप्ता"]);
+      await userEvent.click(screen.getByRole("option", { name: /मोहन गुप्ता/ }));
+      expect(screen.getByLabelText("City")).toHaveValue("नगर दो");
+      expect(place()).toBe("नगर दो");
     });
 
     it("works without the list when it cannot be loaded", async () => {
@@ -154,7 +158,8 @@ describe("new receipt", () => {
   it("requires a person when the receipt is for an account", async () => {
     const calls = mockApi(base);
     renderApp("/receipts/new");
-    await userEvent.type(await screen.findByLabelText("Received from"), "राम शर्मा");
+    await userEvent.click(await screen.findByLabelText(/Has an account/));
+    await userEvent.type(screen.getByLabelText("Received from"), "राम शर्मा");
     await userEvent.type(screen.getByLabelText("Amount in rupees"), "100");
     await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
     expect(screen.getByText("Choose the person")).toBeInTheDocument();
@@ -178,7 +183,8 @@ describe("new receipt", () => {
       },
     });
     renderApp("/receipts/new");
-    await userEvent.type(await screen.findByLabelText("Find the person"), "rav");
+    await userEvent.click(await screen.findByLabelText(/Has an account/));
+    await userEvent.type(screen.getByLabelText("Find the person"), "rav");
     await userEvent.click(await screen.findByRole("button", { name: /Ravi/ }));
     expect(screen.getByLabelText("Received from")).toHaveValue("Ravi");
     await userEvent.type(screen.getByLabelText("Amount in rupees"), "100");
@@ -200,6 +206,7 @@ describe("new receipt", () => {
     expect(screen.getByLabelText("Received from")).toHaveValue("सीता देवी");
     expect(screen.getByLabelText("Amount in rupees")).toHaveValue("1,71,000.50");
     expect(screen.getByLabelText("Reference number")).toHaveValue("TXN77");
+    expect(new FormData(document.querySelector("form")!).get("place")).toBe("सागवाड़ा");
   });
 });
 
