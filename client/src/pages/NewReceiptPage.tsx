@@ -237,26 +237,29 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
 
         <Section title="On the receipt" hindi="रसीद पर">
           <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">
-            {members.length > 0 && (
-              <SelectField label="City" hindi="शहर" value={city} onChange={(event) => chooseCity(event.target.value)}>
-                <option value="">All cities / सभी शहर</option>
-                {cities.map((item) => (
-                  <option key={item}>{item}</option>
-                ))}
-                {members.some((item) => !item.city) && <option value={NO_CITY}>No city / शहर नहीं</option>}
-              </SelectField>
-            )}
-            <div className={members.length ? "" : "sm:col-span-2"}>
-              <MemberNameField
-                members={inCity}
-                suggest={cityChanges}
-                showCity={!city}
-                value={name}
-                onChange={setName}
-                onPick={chooseMember}
-                error={errors.receivedFrom}
-              />
-            </div>
+            <SelectField
+              label="City"
+              hindi="शहर"
+              value={city}
+              disabled={!members.length}
+              onChange={(event) => chooseCity(event.target.value)}
+              {...(!members.length && { hint: "No member list yet" })}
+            >
+              <option value="">All cities / सभी शहर</option>
+              {cities.map((item) => (
+                <option key={item}>{item}</option>
+              ))}
+              {members.some((item) => !item.city) && <option value={NO_CITY}>No city / शहर नहीं</option>}
+            </SelectField>
+            <MemberNameField
+              members={inCity}
+              suggest={cityChanges}
+              showCity={!city}
+              value={name}
+              onChange={setName}
+              onPick={chooseMember}
+              error={errors.receivedFrom}
+            />
             <SelectField
               label="Title"
               hindi="संबोधन"

@@ -146,7 +146,8 @@ describe("new receipt", () => {
       mockApi({ ...base, "GET /members": () => failure(400, "BAD", "No") });
       renderApp("/receipts/new");
       expect(await screen.findByLabelText("Received from")).toBeInTheDocument();
-      expect(screen.queryByLabelText("City")).not.toBeInTheDocument();
+      expect(screen.getByLabelText("City")).toBeDisabled();
+      expect(screen.getByText("No member list yet")).toBeInTheDocument();
     });
   });
 
