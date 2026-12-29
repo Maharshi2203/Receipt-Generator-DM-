@@ -3,13 +3,15 @@ services:
   - type: web
     name: receipts
     runtime: docker
-    plan: 1c-2g
+    # 512 MB and a tenth of a processor. It sleeps after 15 quiet minutes. For an always-on 2 GB server, use 1c-2g ($25 a month).
+    plan: free
     region: singapore
     branch: main
     # Publishes a new version only after the checks in .github/workflows/ci.yml pass.
     autoDeployTrigger: checksPass
     healthCheckPath: /api/health
-    preDeployCommand: node server/dist/migrate.js
+    # The free plan has no separate step for database updates, so they run just before the server starts.
+    dockerCommand: /bin/sh -c "node server/dist/migrate.js && exec node server/dist/index.js"
     envVars:
       - key: MONGODB_URI
         sync: false

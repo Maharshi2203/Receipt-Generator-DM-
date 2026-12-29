@@ -68,14 +68,6 @@ function entry(text: string | null, width: number, largest = 21): Html {
   return html`<span class="entry" style="font-size:${size}px">${text}</span>`;
 }
 
-/** Prints every choice and strikes out the ones that do not apply, as on the paper form. */
-function choices(options: Record<string, { hindi: string }>, chosen: string | null): Html {
-  const items = Object.entries(options).map(([key, { hindi }]) =>
-    chosen && key !== chosen ? html`<s>${hindi}</s>` : html`<span>${hindi}</span>`,
-  );
-  return html`${items.map((item, i) => (i ? html` / ${item}` : item))}`;
-}
-
 const image = (src: string | undefined, className: string) =>
   src ? html`<img class="${className}" src="${src}" alt="">` : html`<div class="${className}"></div>`;
 
@@ -98,7 +90,6 @@ body{font-family:"Receipt",sans-serif;color:#b5281f;background:#eaf1ed;-webkit-p
 .meta b{color:#1c1c1c;font-size:23px;font-weight:700;margin-left:10px;letter-spacing:.5px}
 .meta .date b{color:#22307a;font-size:20px}
 .row{display:flex;align-items:flex-end;height:41px;font-size:18px;font-weight:600;white-space:nowrap}
-.row s{text-decoration-thickness:2px;text-decoration-color:#22307a}
 .line{flex:1;min-width:0;height:34px;margin-left:10px;border-bottom:1.5px solid #b5281f;display:flex;align-items:flex-end;padding:0 8px}
 .entry{position:relative;top:.24em;color:#22307a;font-weight:600;line-height:1.5}
 .note .entry{top:0;white-space:nowrap}
@@ -129,8 +120,8 @@ function page(receipt: PrintableReceipt, images: Record<"left" | "right" | "sign
   ${image(images.right, "emblem")}
 </div>
 <div class="meta"><div>क्रमांक<b>${receipt.number}</b></div><div class="date">दिनांक<b>${formatReceiptDate(receipt.date)}</b></div></div>
-<div class="row"><div>${choices(TITLES, receipt.title)}</div><div class="line">${entry(receipt.receivedFrom, 480)}</div></div>
-<div class="row"><div>${choices(RELATIONS, receipt.relation)} श्री</div><div class="line">${entry(receipt.relativeName, 460)}</div></div>
+<div class="row"><div>${TITLES[receipt.title].hindi}</div><div class="line">${entry(receipt.receivedFrom, 600)}</div></div>
+<div class="row"><div>${receipt.relation ? `${RELATIONS[receipt.relation].hindi} ` : ""}श्री</div><div class="line">${entry(receipt.relativeName, 570)}</div></div>
 <div class="row"><div>निवासी</div><div class="line">${entry(receipt.place, 620)}</div></div>
 <div class="row"><div>अक्षरे रूपया</div><div class="line">${entry(receipt.amountInWords, 590, 20)}</div></div>
 <div class="row"><div>भुगतान विधि</div><div class="line">${entry(PAYMENT_METHODS[receipt.paymentMethod].hindi, 150)}</div><div class="second">संदर्भ सं.</div><div class="line" style="flex:1.6">${entry(reference, 270)}</div></div>

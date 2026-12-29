@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "91a171d8-874a-48f9-adb9-506e6c3eb2fb"
+      }
+    },
+    "android": {
+      "package": "com.maharshimehta03.receiptapp"
+    }
+  }
+}

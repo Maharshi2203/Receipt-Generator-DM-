@@ -14,7 +14,7 @@ beforeEach(async () => {
 const htmlOf = async (id: string) => (await org.admin.get(`/receipts/${id}/html`).expect(200)).text;
 
 describe("receipt page", () => {
-  it("shows every field and strikes out the choices that do not apply", async () => {
+  it("shows every field, with only the chosen title and relation", async () => {
     const receipt = await issue(org.admin, {
       date: "2026-10-21",
       relation: "SON",
@@ -39,15 +39,13 @@ describe("receipt page", () => {
       "9000000001",
       "यज्ञ कार्य प्रयोजनार्थ सधन्यवाद प्राप्त हुए।",
       "हस्ताक्षर प्राप्तकर्ता",
-      "<span>श्रीमान्</span>",
-      "<s>श्रीमती</s>",
-      "<s>कुमारी</s>",
-      "<span>आत्मज</span>",
-      "<s>आत्मजा</s>",
-      "<s>पत्नी</s>",
+      "<div>श्रीमान्</div>",
+      "<div>आत्मज श्री</div>",
     ]) {
       expect(html).toContain(text);
     }
+    for (const other of ["श्रीमती", "कुमारी", "आत्मजा", "पत्नी"]) expect(html).not.toContain(other);
+    expect(await htmlOf((await issue(org.admin)).id)).toContain("<div>श्री</div>");
   });
 
   it("escapes everything typed by people", async () => {

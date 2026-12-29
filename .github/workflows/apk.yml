@@ -1,0 +1,48 @@
+# Actions > Build APK > Run workflow. The finished APK is under "Artifacts" on the run's page.
+name: Build APK
+on:
+  workflow_dispatch:
+    inputs:
+      address:
+        description: The app's address, such as https://receipts-abcd.onrender.com
+        required: true
+        type: string
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      ADDRESS: ${{ inputs.address }}
+    steps:
+      - name: Check the address
+        run: |
+          case "$ADDRESS" in
+            https://?*) ;;
+            *) echo "::error::Enter the full address, starting with https://"; exit 1 ;;
+          esac
+          curl --fail --silent --show-error --location --max-time 60 --retry 5 --retry-delay 10 --retry-all-errors --output /dev/null "${ADDRESS%/}/api/health" \
+            || { echo "::error::The app did not answer at this address. Open it in a browser first."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: "true"
+      - run: chmod +x client/android/gradlew
+      - run: npm run apk -- "$ADDRESS"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Receipt-Generator
+          path: Receipt-Generator.apk
+          if-no-files-found: error
+          retention-days: 30

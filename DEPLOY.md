@@ -2,7 +2,7 @@
 
 The app runs on Render, and its data stays in MongoDB Atlas. `render.yaml` holds the Render setup.
 
-**Cost:** the 2 GB Render plan (`1c-2g`) was $25 a month in December 2026. The $7 plan has 512 MB. The app used 467 MB while making PDFs in a test, so it could run out there.
+**Cost:** `render.yaml` uses Render's free plan, which has 512 MB of memory and a tenth of a processor. The app sleeps after 15 quiet minutes, then takes about a minute to wake. It used 467 MB while making PDFs in a test, so it could run out of memory: the **Free plan test** under **Actions** on GitHub tries it with these limits. If it is too slow or stops, change `plan` to `1c-2g` (2 GB, always on, $25 a month in December 2026).
 
 The live app uses its own database, `receipts_live`, so test receipts never mix with real ones and numbering starts at `#0001`. If you have already issued real receipts in another database, put that name in `render.yaml` instead and skip step 2.
 
@@ -21,7 +21,7 @@ On your computer, in `.env`:
 
 ## 3. Create the service on Render
 
-1. Sign in at <https://dashboard.render.com> and add a payment method.
+1. Sign in at <https://dashboard.render.com>. The free plan needs no payment.
 2. Choose **New**, then **Blueprint**, and connect the GitHub repository.
 3. When asked for `MONGODB_URI`, paste the connection string from your `.env`. Render creates the other secrets itself.
 4. Choose to apply the Blueprint. The first deploy may fail, because Atlas does not know Render yet.
@@ -42,6 +42,14 @@ npm.cmd run check:live https://receipts-abcd.onrender.com
 ```
 
 Then sign in as the admin on your phone, look at **Settings**, issue the first real receipt, download it and share it on WhatsApp.
+
+## Build the Android app
+
+1. On GitHub, open **Actions**, then **Build APK**, then **Run workflow**.
+2. Enter the app's address, starting with `https://`, and choose **Run workflow**.
+3. When it finishes, open the run and download **Receipt-Generator** under **Artifacts**. Unzip it to get the APK.
+
+Each APK built this way has a new test signature, so remove the old app from the phone before installing the next one.
 
 ## Your own web address (optional)
 
