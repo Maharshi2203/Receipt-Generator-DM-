@@ -74,7 +74,12 @@ export function LoginPage() {
         <Button type="submit" busy={form.busy} className="w-full">
           Sign in
         </Button>
-        <p className="text-center text-sm text-muted">Forgot your password? Ask your admin for a new link.</p>
+        <details className="text-center text-sm text-muted">
+          <summary className="mx-auto flex min-h-11 w-fit cursor-pointer touch-manipulation list-none items-center px-3 font-semibold hover:text-ink [&::-webkit-details-marker]:hidden">
+            Forgot password?
+          </summary>
+          <p>Ask your admin for a new link.</p>
+        </details>
       </form>
     </EntryTabs>
   );

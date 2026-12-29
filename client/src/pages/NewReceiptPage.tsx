@@ -11,15 +11,18 @@ import {
   formatRupees,
   receiptFormSchema,
   todayInIndia,
+  type MemberDto,
   type PaymentMethod,
   type ReceiptContent,
   type ReceiptDto,
   type SettingsDto,
+  type Title,
 } from "@receipt/shared";
 import { api } from "../api/client";
 import { useSignedIn } from "../auth/session";
 import { BackLink } from "../components/BackLink";
 import { Icon } from "../components/Icon";
+import { MemberNameField } from "../components/MemberNameField";
 import { ReceiptFrame } from "../components/ReceiptFrame";
 import { UserPicker, type PickedUser } from "../components/UserPicker";
 import {
@@ -37,18 +40,21 @@ import {
 } from "../components/ui";
 import { useForm } from "../lib/hooks";
 
+const NO_CITY = "-";
+
 export function NewReceiptPage() {
   const { user: me } = useSignedIn();
   const [params] = useSearchParams();
   const replaces = params.get("replaces");
   const settings = useQuery({ queryKey: ["settings", me.id], queryFn: () => api.get<SettingsDto>("/settings") });
+  const members = useQuery({ queryKey: ["members", me.id], queryFn: () => api.get<MemberDto[]>("/members") });
   const original = useQuery({
     queryKey: ["receipt", me.id, replaces],
     queryFn: () => api.get<ReceiptDto>(`/receipts/${encodeURIComponent(replaces!)}`),
     enabled: replaces !== null,
   });
 
-  if (settings.isPending || (replaces && original.isPending)) return <Loading label="Opening the form" />;
+  if (settings.isPending || members.isPending || (replaces && original.isPending)) return <Loading label="Opening the form" />;
   if (settings.isError) return <ErrorState error={settings.error} onRetry={() => void settings.refetch()} />;
   if (original.isError) return <ErrorState error={original.error} onRetry={() => void original.refetch()} />;
   if (settings.data.missing.length) {
@@ -61,10 +67,10 @@ export function NewReceiptPage() {
       </EmptyState>
     );
   }
-  return <ReceiptForm key={replaces} original={original.data} />;
+  return <ReceiptForm key={replaces} original={original.data} members={members.data ?? []} />;
 }
 
-function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
+function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; members: MemberDto[] }) {
   const client = useQueryClient();
   const navigate = useNavigate();
   // One key for this visit, so a repeated tap or a retry can never issue a second receipt.
@@ -72,6 +78,11 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
   const [hasAccount, setHasAccount] = useState(!original || Boolean(original.admin?.linkedUser));
   const [person, setPerson] = useState<PickedUser | null>(original?.admin?.linkedUser ?? null);
   const [name, setName] = useState(original?.receivedFrom ?? "");
+  const [title, setTitle] = useState<Title | "">(original?.title ?? "SHRIMAN");
+  const [place, setPlace] = useState(original?.place ?? "");
+  const [city, setCity] = useState("");
+  const [cityChanges, setCityChanges] = useState(0);
+  const [member, setMember] = useState<MemberDto | null>(null);
   const [method, setMethod] = useState<PaymentMethod>(original?.paymentMethod ?? "CASH");
   const [needsPerson, setNeedsPerson] = useState(false);
   const [preview, setPreview] = useState<{ content: ReceiptContent; html: string }>();
@@ -93,6 +104,30 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
     },
   });
   const { errors } = form;
+
+  const cities = [...new Set(members.flatMap((item) => item.city ?? []))].sort(new Intl.Collator("hi").compare);
+  const inCity = city ? members.filter((item) => (item.city ?? NO_CITY) === city) : members;
+  const chooseCity = (next: string) => {
+    setCity(next);
+    setCityChanges(next ? cityChanges + 1 : 0);
+    if (!place || place === city) setPlace(next === NO_CITY ? "" : next);
+    // Someone from the last city should not stay on the receipt.
+    if (next && member && name === member.name && (member.city ?? NO_CITY) !== next) {
+      setName("");
+      setMember(null);
+    }
+  };
+  const chooseMember = (next: MemberDto) => {
+    setMember(next);
+    setName(next.name);
+    setTitle(next.title ?? "");
+    setPlace(next.city ?? "");
+    // Members on the list do not need an account.
+    if (!person) {
+      setHasAccount(false);
+      setNeedsPerson(false);
+    }
+  };
 
   return (
     <div className="max-w-3xl">
@@ -202,7 +237,35 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
 
         <Section title="On the receipt" hindi="रसीद पर">
           <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">
-            <SelectField label="Title" hindi="संबोधन" name="title" defaultValue={original?.title ?? "SHRIMAN"} error={errors.title}>
+            {members.length > 0 && (
+              <SelectField label="City" hindi="शहर" value={city} onChange={(event) => chooseCity(event.target.value)}>
+                <option value="">All cities / सभी शहर</option>
+                {cities.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+                {members.some((item) => !item.city) && <option value={NO_CITY}>No city / शहर नहीं</option>}
+              </SelectField>
+            )}
+            <div className={members.length ? "" : "sm:col-span-2"}>
+              <MemberNameField
+                members={inCity}
+                suggest={cityChanges}
+                showCity={!city}
+                value={name}
+                onChange={setName}
+                onPick={chooseMember}
+                error={errors.receivedFrom}
+              />
+            </div>
+            <SelectField
+              label="Title"
+              hindi="संबोधन"
+              name="title"
+              value={title}
+              onChange={(event) => setTitle(event.target.value as Title)}
+              error={errors.title}
+            >
+              {!title && <option value="">Choose / चुनें</option>}
               {TITLE_KEYS.map((key) => (
                 <option key={key} value={key}>
                   {TITLES[key].english} / {TITLES[key].hindi}
@@ -210,14 +273,14 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
               ))}
             </SelectField>
             <TextField
-              label="Received from"
-              hindi="किनसे प्राप्त"
-              name="receivedFrom"
+              label="Place (optional)"
+              hindi="स्थान"
+              name="place"
               autoComplete="off"
               maxLength={80}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-              error={errors.receivedFrom}
+              value={place}
+              onChange={(event) => setPlace(event.target.value)}
+              error={errors.place}
             />
             <SelectField
               label="Relation (optional)"
@@ -243,15 +306,6 @@ function ReceiptForm({ original }: { original: ReceiptDto | undefined }) {
               error={errors.relativeName}
             />
           </div>
-          <TextField
-            label="Place (optional)"
-              hindi="स्थान"
-            name="place"
-            autoComplete="off"
-            maxLength={80}
-            defaultValue={original?.place ?? ""}
-            error={errors.place}
-          />
         </Section>
 
         <Section title="Payment" hindi="भुगतान">

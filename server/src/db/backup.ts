@@ -12,7 +12,7 @@ import { migrate } from "./migrations";
 const { EJSON } = mongo.BSON;
 const FORMAT = "receipt-backup-1";
 /** Sign-in sessions and rate limits are left out, and restoring runs the migrations again to rebuild the indexes. */
-const COLLECTIONS = ["users", "activationTokens", "settings", "assets", "counters", "receipts"] as const;
+const COLLECTIONS = ["users", "activationTokens", "members", "settings", "assets", "counters", "receipts"] as const;
 const BATCH = 200;
 
 export type Counts = Record<string, number>;
@@ -80,7 +80,8 @@ async function readBackup(file: string, onRecord: (collection: string, document:
   }
   if (!started) throw new Error("This is not a backup made by this app.");
   await piping;
-  if (!end || COLLECTIONS.some((name) => end[name] !== counts[name])) throw new Error("This backup is incomplete.");
+  // Backups made before the member list existed do not count it.
+  if (!end || COLLECTIONS.some((name) => (end[name] ?? 0) !== counts[name])) throw new Error("This backup is incomplete.");
   return counts;
 }
 

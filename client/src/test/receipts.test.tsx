@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
-import { todayInIndia, type ReceiptDto, type SettingsDto } from "@receipt/shared";
+import { todayInIndia, type MemberDto, type ReceiptDto, type SettingsDto } from "@receipt/shared";
 import { failure, mockApi, signedIn, renderApp, type Handler } from "./render";
 
 const settings: SettingsDto = {
@@ -44,6 +44,7 @@ const html = (text: string): ReturnType<Handler> => ({ body: `<p>${text}</p>` })
 const base: Record<string, Handler> = {
   "GET /auth/me": () => ({ body: signedIn("ADMIN") }),
   "GET /settings": () => ({ body: settings }),
+  "GET /members": () => ({ body: [] }),
   "GET /settings/preview": () => html("sample"),
   "POST /receipts/preview": () => html("preview"),
   [`GET /receipts/${receipt.id}`]: () => ({ body: receipt }),
@@ -79,6 +80,74 @@ describe("new receipt", () => {
     expect(await screen.findByRole("heading", { name: "Receipt #0007" })).toBeInTheDocument();
     expect(sent[0]).toMatchObject({ receivedFrom: "राम शर्मा", amountPaise: 1_71_000_50, date: todayInIndia(), userId: null });
     expect(sent[1]).toEqual(sent[0]);
+  });
+
+  describe("with a member list", () => {
+    const members: MemberDto[] = [
+      { id: "1", name: "अमर वर्मा", title: "SHRIMAN", city: "नगर एक" },
+      { id: "2", name: "गीता वर्मा", title: "SHRIMATI", city: "नगर एक" },
+      { id: "3", name: "मोहन गुप्ता", title: "SHRIMAN", city: "नगर दो" },
+      { id: "4", name: "रीना गुप्ता", title: null, city: null },
+    ];
+    const names = () => screen.queryAllByRole("option").filter((o) => o.closest("[role=listbox]")).map((o) => o.textContent);
+    const open = async (extra: Record<string, Handler> = {}) => {
+      mockApi({ ...base, "GET /members": () => ({ body: members }), ...extra });
+      renderApp("/receipts/new");
+      return userEvent.selectOptions(await screen.findByLabelText("City"), "नगर एक");
+    };
+
+    it("shows only the chosen city's members and fills in the receipt", async () => {
+      let sent: unknown;
+      await open({ "POST /receipts/preview": (body) => ((sent = body), html("preview")) });
+      expect(names()).toEqual(["अमर वर्मा", "गीता वर्मा"]);
+      await userEvent.click(screen.getByRole("option", { name: "गीता वर्मा" }));
+      expect(names()).toEqual([]);
+      await userEvent.type(screen.getByLabelText("Amount in rupees"), "100");
+      await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
+      await screen.findByTitle("Receipt preview");
+      expect(sent).toMatchObject({ receivedFrom: "गीता वर्मा", title: "SHRIMATI", place: "नगर एक", userId: null });
+    });
+
+    it("clears the member when the city changes, and leaves an unknown title to the admin", async () => {
+      await open();
+      await userEvent.click(screen.getByRole("option", { name: "अमर वर्मा" }));
+      await userEvent.selectOptions(screen.getByLabelText("City"), "नगर दो");
+      expect(screen.getByLabelText("Received from")).toHaveValue("");
+      expect(screen.getByLabelText("Place (optional)")).toHaveValue("नगर दो");
+      expect(names()).toEqual(["मोहन गुप्ता"]);
+      await userEvent.selectOptions(screen.getByLabelText("City"), "-");
+      expect(names()).toEqual(["रीना गुप्ता"]);
+      await userEvent.click(screen.getByRole("option", { name: "रीना गुप्ता" }));
+      expect(screen.getByLabelText("Title")).toHaveValue("");
+      expect(screen.getByLabelText("Place (optional)")).toHaveValue("");
+      await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
+      expect(screen.getByText("Choose a title")).toBeInTheDocument();
+    });
+
+    it("searches by typing, works from the keyboard and still accepts any other name", async () => {
+      await open();
+      const name = screen.getByLabelText("Received from");
+      await userEvent.type(name, "गी");
+      expect(names()).toEqual(["गीता वर्मा"]);
+      await userEvent.keyboard("{ArrowDown}{Enter}");
+      expect(name).toHaveValue("गीता वर्मा");
+      await userEvent.clear(name);
+      await userEvent.type(name, "नया नाम");
+      expect(names()).toEqual([]);
+      expect(name).toHaveValue("नया नाम");
+      await userEvent.selectOptions(screen.getByLabelText("City"), "");
+      await userEvent.clear(name);
+      expect(names()).toEqual([]);
+      await userEvent.type(name, "गुप्ता");
+      expect(names()).toEqual(["मोहन गुप्तानगर दो", "रीना गुप्ता"]);
+    });
+
+    it("works without the list when it cannot be loaded", async () => {
+      mockApi({ ...base, "GET /members": () => failure(400, "BAD", "No") });
+      renderApp("/receipts/new");
+      expect(await screen.findByLabelText("Received from")).toBeInTheDocument();
+      expect(screen.queryByLabelText("City")).not.toBeInTheDocument();
+    });
   });
 
   it("requires a person when the receipt is for an account", async () => {

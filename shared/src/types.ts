@@ -79,6 +79,15 @@ export interface ReceiptDto {
   };
 }
 
+/** Someone on the organisation's member list, which is separate from accounts. */
+export interface MemberDto {
+  id: string;
+  name: string;
+  /** Null when the list does not say. */
+  title: Title | null;
+  city: string | null;
+}
+
 export interface ReceiptListItem {
   id: string;
   number: string;

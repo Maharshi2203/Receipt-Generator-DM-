@@ -10,6 +10,7 @@
     "dev:local": "tsx src/scripts/dev-local.ts",
     "migrate": "tsx src/scripts/migrate.ts",
     "seed": "tsx src/scripts/seed.ts",
+    "members": "tsx src/scripts/members.ts",
     "backup": "tsx src/scripts/backup.ts",
     "restore": "tsx src/scripts/restore.ts",
     "check:live": "tsx src/scripts/check-live.ts",

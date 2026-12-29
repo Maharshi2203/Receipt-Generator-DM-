@@ -6,12 +6,13 @@ import { afterAll, beforeAll, expect, it } from "vitest";
 import { env } from "../src/config/env";
 import { restoreBackup, writeBackup } from "../src/db/backup";
 import { connect, disconnect, getConnection } from "../src/db/connection";
+import { replaceMembers } from "../src/db/members";
 import { member, organisation, signIn } from "./helpers";
 import { issue, setUpReceipts } from "./receiptHelpers";
 
 const folder = mkdtempSync(join(tmpdir(), "receipt-backup-"));
 const file = join(folder, "backup.jsonl.gz");
-const names = ["users", "activationTokens", "settings", "assets", "counters", "receipts"];
+const names = ["users", "activationTokens", "members", "settings", "assets", "counters", "receipts"];
 const original = env.DB_NAME;
 let org: Awaited<ReturnType<typeof organisation>>;
 let html: string;
@@ -31,6 +32,7 @@ const indexes = async (name: string) => (await getConnection().db!.collection(na
 beforeAll(async () => {
   org = await organisation();
   await setUpReceipts(org.admin);
+  await replaceMembers([{ name: "अमर वर्मा", title: "SHRIMAN", city: "नगर एक" }]);
   const person = await member(org.admin);
   receiptId = (await issue(org.admin, { userId: person.id })).id;
   await issue(org.admin);

@@ -69,6 +69,7 @@ it("users cannot call admin receipt or settings routes", async () => {
   await asha.client.post(`/receipts/${receipt.id}/cancel`, { reason: "Not allowed" }).expect(403);
   await asha.client.post(`/receipts/${receipt.id}/link`, { userId: asha.id }).expect(403);
   await asha.client.get("/settings").expect(403);
+  await asha.client.get("/members").expect(403);
   await asha.client.get("/settings/preview").expect(403);
   await saveSettings(asha.client).expect(403);
 });

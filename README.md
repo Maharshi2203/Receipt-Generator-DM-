@@ -52,6 +52,12 @@ There are two ways to add someone:
 - A one-time receipt can be linked to an account later, once.
 - Amounts are stored as whole paise, and the server writes the amount in Hindi words.
 
+### Member list
+
+In **New receipt**, choosing a city shows its members in the name box. Picking one fills in the name, title and place. Any other name can still be typed.
+
+The list comes from `reference/members.csv`, with the columns `No,Name,City`. That folder is never put on GitHub. To change the list, edit the file in Excel, save it as **CSV UTF-8**, then run `npm.cmd run members`. Receipts already issued do not change.
+
 ## Install it on a phone
 
 Once the app is on an `https` address, open it in the phone's browser and choose **Install app** or **Add to Home Screen**. It needs the internet: receipts and sign-in details are never stored for offline use.
@@ -89,6 +95,7 @@ See [DEPLOY.md](DEPLOY.md) for hosting, updates, backups and restoring.
 | `npm run dev:local` | Starts the app with its own practice database on this computer, without Atlas |
 | `npm run migrate` | Updates the database |
 | `npm run seed` | Creates the admin, and fills in Settings from the `reference` folder the first time |
+| `npm run members [database]` | Replaces the member list with `reference/members.csv` |
 | `npm run backup [database]` | Saves a database to one file in `backups` |
 | `npm run restore <file> <new database>` | Fills a new, empty database from a backup |
 | `npm run check:live <address>` | Checks a running site from outside, without changing anything |

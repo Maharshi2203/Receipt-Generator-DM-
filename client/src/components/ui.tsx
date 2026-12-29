@@ -49,7 +49,7 @@ export function Spinner() {
   );
 }
 
-const controlClass = (invalid: boolean) =>
+export const controlClass = (invalid: boolean) =>
   `min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-base shadow-xs transition-colors ${invalid ? "border-brand" : "border-[#8b9691] hover:border-muted"}`;
 
 /** Hindi after the English, with a slash between. Marked so screen readers use the right voice. */
@@ -77,7 +77,7 @@ interface FieldProps {
   hint?: string;
 }
 
-function Field({ label, hindi, error, hint, children }: FieldProps & { children: (id: string, describedBy?: string) => ReactNode }) {
+export function Field({ label, hindi, error, hint, children }: FieldProps & { children: (id: string, describedBy?: string) => ReactNode }) {
   const id = useId();
   const note = error ?? hint;
   const describedBy = [hindi && `${id}-hindi`, note && `${id}-note`].filter(Boolean).join(" ");

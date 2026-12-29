@@ -4,6 +4,7 @@ import { z } from "zod";
 import { nameSchema, newPasswordSchema, phoneSchema, settingsSchema, usernameSchema, type ImageKind } from "@receipt/shared";
 import "../config/env";
 import { connect, disconnect } from "../db/connection";
+import { parseMembers, replaceMembers } from "../db/members";
 import { migrate } from "../db/migrations";
 import { database } from "../db/models";
 import { hashPassword } from "../lib/crypto";
@@ -67,12 +68,20 @@ async function seedLetterhead() {
   console.log("Receipt settings, emblems and signature added.");
 }
 
+/** Adds the member list the first time, if it is there. "npm run members" replaces it later. */
+async function seedMembers() {
+  const file = resolve(import.meta.dirname, "../../../reference/members.csv");
+  if (!existsSync(file) || (await database().Member.exists({}))) return;
+  console.log(`${await replaceMembers(parseMembers(readFileSync(file, "utf8")))} members added.`);
+}
+
 if (parsed.success) {
   await connect();
   try {
     await migrate();
     await seedAdmin(parsed.data);
     await seedLetterhead();
+    await seedMembers();
   } finally {
     await disconnect();
   }

@@ -8,6 +8,7 @@ import { getConnection } from "./db/connection";
 import { csrfProtection } from "./middleware/csrf";
 import { errorHandler, unknownRoute } from "./middleware/errors";
 import { authRoutes } from "./modules/auth/routes";
+import { memberRoutes } from "./modules/members/routes";
 import { receiptRoutes } from "./modules/receipts/routes";
 import { settingsRoutes } from "./modules/settings/routes";
 import { userRoutes } from "./modules/users/routes";
@@ -47,6 +48,7 @@ export function createApp(clientDir?: string): Express {
   api.use(express.json({ limit: "100kb" }), cookieParser(), csrfProtection);
   api.use("/auth", authRoutes);
   api.use("/users", userRoutes);
+  api.use("/members", memberRoutes);
   api.use("/settings", settingsRoutes);
   api.use("/receipts", receiptRoutes);
   api.use(unknownRoute);

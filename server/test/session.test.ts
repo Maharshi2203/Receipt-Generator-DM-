@@ -81,7 +81,7 @@ describe("roles", () => {
 
   it("requires a session", async () => {
     const guest = await browser();
-    for (const path of ["/auth/me", "/users", "/receipts", "/settings"]) await guest.get(path).expect(401);
+    for (const path of ["/auth/me", "/users", "/receipts", "/settings", "/members"]) await guest.get(path).expect(401);
   });
 
   it("does not accept a role from the request when signing in", async () => {

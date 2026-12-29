@@ -1,5 +1,5 @@
 import { Schema, type ClientSession, type Connection, type Model, type Types } from "mongoose";
-import { ROLES, USER_STATUSES, type Role, type UserStatus } from "@receipt/shared";
+import { ROLES, TITLE_KEYS, USER_STATUSES, type Role, type Title, type UserStatus } from "@receipt/shared";
 import { getConnection } from "./connection";
 import {
   assetSchema,
@@ -23,6 +23,14 @@ export interface User {
   tokenVersion: number;
   createdAt: Date;
   updatedAt: Date;
+}
+
+/** Someone on the organisation's member list. It only fills in the receipt form, and gives no access. */
+export interface Member {
+  _id: Types.ObjectId;
+  name: string;
+  title: Title | null;
+  city: string | null;
 }
 
 export interface ActivationToken {
@@ -58,6 +66,12 @@ const userSchema = new Schema<User>(
   { timestamps: true },
 );
 
+const memberSchema = new Schema<Member>({
+  name: { type: String, required: true },
+  title: { type: String, enum: [...TITLE_KEYS, null], default: null },
+  city: { type: String, default: null },
+});
+
 const activationTokenSchema = new Schema<ActivationToken>(
   {
     userId: { type: Schema.Types.ObjectId, required: true },
@@ -86,6 +100,7 @@ export interface Db {
   User: Model<User>;
   ActivationToken: Model<ActivationToken>;
   RefreshToken: Model<RefreshToken>;
+  Member: Model<Member>;
   Settings: Model<Settings>;
   Asset: Model<Asset>;
   Counter: Model<Counter>;
@@ -103,6 +118,7 @@ export function database(): Db {
       User: connection.model<User>("User", userSchema, "users"),
       ActivationToken: connection.model<ActivationToken>("ActivationToken", activationTokenSchema, "activationTokens"),
       RefreshToken: connection.model<RefreshToken>("RefreshToken", refreshTokenSchema, "refreshTokens"),
+      Member: connection.model<Member>("Member", memberSchema, "members"),
       Settings: connection.model<Settings>("Settings", settingsSchema, "settings"),
       Asset: connection.model<Asset>("Asset", assetSchema, "assets"),
       Counter: connection.model<Counter>("Counter", counterSchema, "counters"),
