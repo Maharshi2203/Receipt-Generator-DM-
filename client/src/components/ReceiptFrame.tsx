@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RECEIPT_HEIGHT, RECEIPT_WIDTH } from "@receipt/shared";
+import { textScale, undoTextScale } from "../lib/textScale";
 import { Icon } from "./Icon";
 import { Button } from "./ui";
 
@@ -12,6 +13,7 @@ interface Props {
 function Drawing({ html, title }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.4);
+  const [enlarged] = useState(textScale);
   useLayoutEffect(() => {
     const element = box.current;
     if (!element || typeof ResizeObserver === "undefined") return;
@@ -26,7 +28,7 @@ function Drawing({ html, title }: Props) {
       <iframe
         title={title}
         sandbox=""
-        srcDoc={html}
+        srcDoc={undoTextScale(html, enlarged)}
         width={RECEIPT_WIDTH}
         height={RECEIPT_HEIGHT}
         // Lets a finger that starts on the receipt scroll the page.
@@ -37,41 +39,51 @@ function Drawing({ html, title }: Props) {
   );
 }
 
+function useBlobUrl(blob: Blob | undefined): string | undefined {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (!blob) return setUrl(undefined);
+    const next = URL.createObjectURL(blob);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [blob]);
+  return url;
+}
+
+const Picture = ({ url, title }: { url: string; title: string }) => (
+  <img src={url} alt={title} width={RECEIPT_WIDTH} height={RECEIPT_HEIGHT} className="receipt-page block h-auto w-full" />
+);
+
+/** Shows the receipt's image, which is the same on every device, or its drawing while there is no image. */
 export function ReceiptFrame({ image, printable = false, ...receipt }: Props & { image?: Blob | undefined; printable?: boolean }) {
   const [open, setOpen] = useState(false);
+  const url = useBlobUrl(image);
   return (
     <>
       <div
         data-print={printable || undefined}
         className="overflow-hidden rounded-xl shadow-md ring-1 ring-line print:rounded-none print:shadow-none print:ring-0"
       >
-        <Drawing {...receipt} />
+        {url ? <Picture url={url} title={receipt.title} /> : <Drawing {...receipt} />}
       </div>
       <Button variant="secondary" className="mt-3 w-full sm:w-auto" onClick={() => setOpen(true)}>
         <Icon name="view" />
         Preview
       </Button>
-      {open && <Viewer {...receipt} image={image} onClose={() => setOpen(false)} />}
+      {open && <Viewer {...receipt} url={url} onClose={() => setOpen(false)} />}
     </>
   );
 }
 
 /** Fills the screen with the receipt's image, or with its drawing while there is no image. */
-function Viewer({ html, title, image, onClose }: Props & { image: Blob | undefined; onClose: () => void }) {
+function Viewer({ html, title, url, onClose }: Props & { url: string | undefined; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [zoomed, setZoomed] = useState(false);
-  const [url, setUrl] = useState<string>();
   useEffect(() => {
     const element = dialog.current;
     element?.showModal();
     return () => element?.close();
   }, []);
-  useEffect(() => {
-    if (!image) return;
-    const next = URL.createObjectURL(image);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [image]);
   const barButton =
     "inline-flex min-h-11 min-w-11 touch-manipulation items-center justify-center gap-2 rounded-lg px-3 font-semibold hover:bg-white/10 active:bg-white/20";
   return (
@@ -110,7 +122,7 @@ function Viewer({ html, title, image, onClose }: Props & { image: Blob | undefin
           }}
         >
           {url ? (
-            <img src={url} alt={title} width={RECEIPT_WIDTH} height={RECEIPT_HEIGHT} className="block h-auto w-full" />
+            <Picture url={url} title={title} />
           ) : (
             <Drawing html={html} title={`${title}, preview`} />
           )}

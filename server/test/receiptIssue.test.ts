@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ReceiptDto } from "@receipt/shared";
+import { getConnection } from "../src/db/connection";
+import { migrate } from "../src/db/migrations";
 import { database } from "../src/db/models";
 import { member, organisation } from "./helpers";
 import { issue, receiptInput, saveSettings, setUpReceipts } from "./receiptHelpers";
@@ -26,6 +28,15 @@ describe("numbering", () => {
     );
     const expected = Array.from({ length: 24 }, (_, i) => `#${String(i + 1).padStart(4, "0")}`);
     expect(results.map((r) => r.number).sort()).toEqual(expected);
+  });
+
+  it.each([[7, "#0166"], [300, "#0301"]])("after %i receipts, updating the app makes the next one %s", async (issued, next) => {
+    const team = await freshOrg();
+    await database().Counter.updateOne({ _id: "receipt" }, { seq: issued });
+    await getConnection().db!.collection<{ _id: string }>("migrations").deleteOne({ _id: "004-start-at-166" });
+    expect(await migrate()).toEqual(["004-start-at-166"]);
+    expect((await issue(team.admin)).number).toBe(next);
+    expect(await migrate()).toEqual([]);
   });
 
   it("does not use up a number when a receipt is refused", async () => {

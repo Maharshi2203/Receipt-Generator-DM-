@@ -149,3 +149,17 @@ it("starts the browser again if it has stopped", async () => {
   await closeBrowser();
   expect((await renderFile("<!DOCTYPE html><p>again</p>", "pdf")).subarray(0, 5).toString()).toBe("%PDF-");
 });
+
+it("prints the signature even when its picture is large", async () => {
+  const noise = { type: "gaussian", mean: 128, sigma: 60 } as const;
+  const large = await sharp({ create: { width: 900, height: 450, channels: 3, background: "#fff", noise } }).png().toBuffer();
+  await upload(org.admin, "signature", large, "image/png").expect(200);
+  const receipt = await issue(org.admin);
+  const [png, pdf] = await Promise.all([file(org.admin, receipt.id, "png"), file(org.admin, receipt.id, "pdf")]);
+  // The middle of the signature, well inside its box.
+  const area = { left: 1310, top: 910, width: 120, height: 60 };
+  for (const image of [png.body, (await openPdf(pdf.body)).image]) {
+    const { channels } = await sharp(await sharp(image).extract(area).png().toBuffer()).stats();
+    expect(channels[0]!.mean).toBeLessThan(120);
+  }
+});

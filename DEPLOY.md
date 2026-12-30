@@ -4,7 +4,7 @@ The app runs on Render, and its data stays in MongoDB Atlas. `render.yaml` holds
 
 **Cost:** `render.yaml` uses Render's free plan, which has 512 MB of memory and a tenth of a processor. The app sleeps after 15 quiet minutes, then takes about a minute to wake. It used 467 MB while making PDFs in a test, so it could run out of memory: the **Free plan test** under **Actions** on GitHub tries it with these limits. If it is too slow or stops, change `plan` to `1c-2g` (2 GB, always on, $25 a month in December 2026).
 
-The live app uses its own database, `receipts_live`, so test receipts never mix with real ones and numbering starts at `#0001`. If you have already issued real receipts in another database, put that name in `render.yaml` instead and skip step 2.
+The live app uses its own database, `receipts_live`, so test receipts never mix with real ones and numbering starts at `#0166`. If you have already issued real receipts in another database, put that name in `render.yaml` instead and skip step 2.
 
 ## 1. Push the code
 

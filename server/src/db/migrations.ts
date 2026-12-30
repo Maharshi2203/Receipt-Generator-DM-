@@ -57,6 +57,15 @@ const migrations: Migration[] = [
       await db.collection("users").updateMany({ status: "REQUESTED" }, { $set: { status: "ACTIVE" } });
     },
   },
+  {
+    // The admin chose 166 as the next number. Receipts already issued keep their numbers.
+    id: "004-start-at-166",
+    async up(db) {
+      await db
+        .collection<{ _id: string; seq: number }>("counters")
+        .updateOne({ _id: "receipt", seq: { $lt: 165 } }, { $set: { seq: 165 } });
+    },
+  },
 ];
 
 /** Applies whatever has not run yet and returns its names. */

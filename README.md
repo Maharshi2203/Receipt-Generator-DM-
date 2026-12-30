@@ -43,7 +43,7 @@ There are two ways to add someone:
 1. In **Settings**, add the organisation name, purpose line, contact numbers, two emblems and signature. A name, purpose line and signature are required before the first receipt.
 2. In **Receipts**, choose **New receipt**, fill in the form, check the preview, then issue it.
 
-- Numbers run `#0001`, `#0002` and so on, and never repeat or skip.
+- Numbers start at `#0166`, then `#0167` and so on, and never repeat or skip.
 - An issued receipt cannot be edited or deleted. Cancel it with a reason, then reissue it. The new one gets its own number.
 - Each receipt keeps the organisation details, emblems and signature from the day it was issued.
 - **Download PNG** and **Download PDF** are on the receipt's page, and match the preview.

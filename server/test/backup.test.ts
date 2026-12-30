@@ -7,6 +7,7 @@ import { env } from "../src/config/env";
 import { restoreBackup, writeBackup } from "../src/db/backup";
 import { connect, disconnect, getConnection } from "../src/db/connection";
 import { replaceMembers } from "../src/db/members";
+import { database } from "../src/db/models";
 import { member, organisation, signIn } from "./helpers";
 import { issue, setUpReceipts } from "./receiptHelpers";
 
@@ -34,6 +35,7 @@ beforeAll(async () => {
   await setUpReceipts(org.admin);
   await replaceMembers([{ name: "अमर वर्मा", title: "SHRIMAN", city: "नगर एक" }]);
   const person = await member(org.admin);
+  await database().Counter.updateOne({ _id: "receipt" }, { seq: 200 });
   receiptId = (await issue(org.admin, { userId: person.id })).id;
   await issue(org.admin);
   await org.admin.post(`/receipts/${receiptId}/cancel`, { reason: "Wrong name" }).expect(200);
@@ -60,7 +62,7 @@ it("restores every record, index and image, and numbering carries on", async () 
 
   const admin = await signIn(org.adminUsername);
   expect((await admin.get(`/receipts/${receiptId}/html`)).text).toBe(html);
-  expect((await issue(admin)).number).toBe("#0003");
+  expect((await issue(admin)).number).toBe("#0203");
 });
 
 it("never writes into a database that is in use", async () => {

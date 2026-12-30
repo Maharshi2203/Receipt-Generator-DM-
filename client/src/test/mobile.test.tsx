@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import { ErrorBoundary } from "../components/ErrorBoundary";
 import { ReceiptFrame } from "../components/ReceiptFrame";
+import { undoTextScale } from "../lib/textScale";
 import { mockApi, renderApp, signedIn } from "./render";
 
 const empty = () => ({ body: { items: [], total: 0, page: 1, pageSize: 20 } });
@@ -42,18 +43,28 @@ it("closes the menu from the backdrop but not from inside it, and signs out from
 it("previews a receipt as an image inside the app", async () => {
   URL.createObjectURL = vi.fn(() => "blob:receipt");
   URL.revokeObjectURL = vi.fn();
-  const { rerender } = render(<ReceiptFrame html="<p>receipt</p>" title="Receipt #0001" />);
+  const { rerender, unmount } = render(<ReceiptFrame html="<p>receipt</p>" title="Receipt #0001" />);
   await userEvent.click(screen.getByRole("button", { name: "Preview" }));
   const preview = screen.getByRole("dialog", { name: "Receipt #0001, preview" });
   // Until the image is ready, the drawing is shown.
   expect(within(preview).getByTitle("Receipt #0001, preview")).toBeInTheDocument();
   rerender(<ReceiptFrame html="<p>receipt</p>" title="Receipt #0001" image={new Blob(["png"])} />);
   expect(within(preview).getByRole("img", { name: "Receipt #0001" })).toHaveAttribute("src", "blob:receipt");
+  expect(screen.queryByTitle("Receipt #0001")).not.toBeInTheDocument();
   await userEvent.click(within(preview).getByRole("button", { name: "Zoom in" }));
   expect(within(preview).getByRole("button", { name: "Zoom out" })).toBeInTheDocument();
   await userEvent.click(within(preview).getByRole("button", { name: "Close preview" }));
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  unmount();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:receipt");
+});
+
+it("keeps the receipt's text the same size on phones that enlarge text", () => {
+  const page = '<style>.a{font-size:26px;line-height:52px;height:52px}</style><p style="font-size:13px">x</p>';
+  expect(undoTextScale(page, { font: 1, line: 1 })).toBe(page);
+  expect(undoTextScale(page, { font: 1.3, line: 1.3 })).toBe(
+    '<style>.a{font-size:20px;line-height:40px;height:52px}</style><p style="font-size:10px">x</p>',
+  );
 });
 
 it("offers to load again instead of going blank when a page fails", () => {

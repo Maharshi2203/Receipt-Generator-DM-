@@ -12,6 +12,10 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
 
 window.scrollTo = () => {};
 
+// Vitest cannot make addresses for jsdom's files.
+URL.createObjectURL = () => "blob:file";
+URL.revokeObjectURL = () => {};
+
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();

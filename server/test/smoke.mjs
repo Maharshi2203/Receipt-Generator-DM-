@@ -39,10 +39,10 @@ await call("PUT", "/settings/images/signature", readFileSync(new URL("../../clie
 const receipt = await (
   await call("POST", "/receipts", { date: "2026-01-01", title: "SHRIMAN", receivedFrom: "राम शर्मा", amountPaise: 17100000, paymentMethod: "CASH", idempotencyKey: randomUUID() })
 ).json();
-assert.equal(receipt.number, "#0001");
+assert.equal(receipt.number, "#0166");
 for (const [format, start] of [["png", "\x89PNG"], ["pdf", "%PDF"]]) {
   const file = Buffer.from(await (await call("GET", `/receipts/${receipt.id}/${format}`)).arrayBuffer());
   assert.equal(file.subarray(0, 4).toString("latin1"), start);
   assert.ok(file.length > 20_000, `${format} is too small`);
 }
-console.log("Smoke test passed: signed in, issued #0001, and downloaded its PNG and PDF.");
+console.log("Smoke test passed: signed in, issued #0166, and downloaded its PNG and PDF.");

@@ -71,9 +71,21 @@ function entry(text: string | null, width: number, largest = 21): Html {
 const image = (src: string | undefined, className: string) =>
   src ? html`<img class="${className}" src="${src}" alt="">` : html`<div class="${className}"></div>`;
 
+/**
+ * The signature drawn several times, a hair apart, so that thin pen strokes print bold.
+ * The picture is written once and shared, because it can be large.
+ */
+function boldSignature(src: string | undefined): Html {
+  if (!src) return html`<div class="signature"></div>`;
+  const spots = [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1], [-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7]];
+  const layers = spots.map(([x, y]) => html`<i style="transform:translate(${x!}px,${y!}px)"></i>`);
+  return html`<style>.signature i{background-image:url(${src})}</style><div class="signature">${layers}</div>`;
+}
+
 const CSS = `
 @page{size:${RECEIPT_WIDTH}px ${RECEIPT_HEIGHT}px;margin:0}
 *{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:none;text-size-adjust:none}
 html,body{width:${RECEIPT_WIDTH}px;height:${RECEIPT_HEIGHT}px;overflow:hidden}
 body{font-family:"Receipt",sans-serif;color:#b5281f;background:#eaf1ed;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .page{position:relative;width:100%;height:100%;padding:12px}
@@ -100,8 +112,9 @@ body{font-family:"Receipt",sans-serif;color:#b5281f;background:#eaf1ed;-webkit-p
 .coin{width:58px;height:58px;border-radius:50%;background:#b5281f;color:#fff;font-size:38px;font-weight:700;line-height:64px;text-align:center}
 .amount{min-width:200px;height:58px;border:2.5px solid #b5281f;border-radius:18px;padding:0 16px;color:#22307a;font-size:26px;font-weight:700;line-height:59px;white-space:nowrap}
 .note{text-align:center;min-width:0}
-.sign{text-align:center;font-size:15px;font-weight:700}
-.signature{display:block;width:170px;height:58px;margin:0 auto;object-fit:contain}
+.sign{text-align:center;font-size:15px;font-weight:800}
+.signature{position:relative;isolation:isolate;width:170px;height:58px;margin:0 auto}
+.signature i{position:absolute;inset:0;background:center/contain no-repeat;mix-blend-mode:multiply}
 .cancelled{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-16deg);border:7px double #c00;color:#c00;font-size:74px;font-weight:800;letter-spacing:6px;line-height:1.25;padding:0 26px;opacity:.72}
 `;
 
@@ -129,7 +142,7 @@ function page(receipt: PrintableReceipt, images: Record<"left" | "right" | "sign
 <div class="foot">
   <div class="money"><div class="coin">₹</div><div class="amount">${formatRupees(receipt.amountPaise)}${receipt.amountPaise % 100 ? "" : "/-"}</div></div>
   <div class="note">${entry(receipt.note, 170, 22)}</div>
-  <div class="sign">${image(images.signature, "signature")}हस्ताक्षर प्राप्तकर्ता</div>
+  <div class="sign">${boldSignature(images.signature)}हस्ताक्षर प्राप्तकर्ता</div>
 </div>
 ${receipt.status === "CANCELLED" ? html`<div class="cancelled">CANCELLED</div>` : null}
 </div></div></div>`;
