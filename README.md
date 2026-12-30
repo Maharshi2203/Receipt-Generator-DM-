@@ -62,7 +62,7 @@ The list comes from `reference/members.csv`, with the columns `No,Name,City`. Th
 
 Once the app is on an `https` address, open it in the phone's browser and choose **Install app** or **Add to Home Screen**. It needs the internet: receipts and sign-in details are never stored for offline use.
 
-The opening screen is in `client/index.html` and its picture is `client/public/splash.webp`. It stays for 5 seconds when the app is opened and under a second after a refresh; change `FIRST_OPENING` in `client/src/lib/splash.ts` to alter that. An installed Android app briefly draws its own first, from the icon, name and `background_color` in `client/public/manifest.webmanifest`.
+The opening screen is in `client/index.html` and its picture is `client/public/splash.webp`. It stays for 5 seconds every time the app is opened or refreshed, and when the installed app is reopened after a minute away; change `SHOWN_FOR` and `AWAY` in `client/src/lib/splash.ts` to alter that. An installed Android app briefly draws its own first, from the icon, name and `background_color` in `client/public/manifest.webmanifest`.
 
 ### Android test APK
 
