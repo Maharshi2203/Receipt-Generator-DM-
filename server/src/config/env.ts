@@ -22,6 +22,8 @@ const schema = z.object({
   CHROME_PATH: z.string().optional(),
   /** Containers usually do not allow Chrome's own sandbox. */
   CHROME_SANDBOX: z.enum(["true", "false"]).default("true"),
+  /** No receipt gets a lower number than this. */
+  FIRST_RECEIPT_NUMBER: z.coerce.number().int().positive().default(166),
   TRUST_PROXY: z.coerce.number().int().min(0).default(0),
   /** A header the host itself sets to the visitor's address. Use it only where visitors cannot send their own. */
   CLIENT_IP_HEADER: z.string().optional(),

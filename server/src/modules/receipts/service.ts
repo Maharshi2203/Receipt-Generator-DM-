@@ -7,6 +7,7 @@ import {
   type ReceiptListItem,
   type createReceiptSchema,
 } from "@receipt/shared";
+import { env } from "../../config/env";
 import type { Letterhead, Receipt } from "../../db/receiptModels";
 import { database, type Db } from "../../db/models";
 import { sha256 } from "../../lib/crypto";
@@ -81,8 +82,8 @@ export async function issueReceipt(admin: SignedInUser, input: z.output<typeof c
     const receipt = await db.transaction(async (session) => {
       const counter = await db.Counter.findOneAndUpdate(
         { _id: "receipt" },
-        { $inc: { seq: 1 } },
-        { returnDocument: "after", session },
+        [{ $set: { seq: { $max: [{ $add: ["$seq", 1] }, env.FIRST_RECEIPT_NUMBER] } } }],
+        { returnDocument: "after", session, updatePipeline: true },
       ).lean();
       if (!counter) throw new Error("The receipt counter is missing. Run the migrations.");
       const [created] = await db.Receipt.create(

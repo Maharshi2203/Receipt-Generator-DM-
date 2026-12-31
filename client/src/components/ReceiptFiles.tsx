@@ -32,13 +32,15 @@ export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
   const [notice, setNotice] = useState<string>();
   const chat = whatsAppUrl(receipt);
 
-  const download = async (file: File) => {
+  const save = async (file: File) => {
     setNotice(undefined);
     try {
       const folder = await downloadFile(file);
       if (folder) setNotice(`Saved in ${folder}.`);
+      return true;
     } catch {
-      setNotice("The file could not be saved.");
+      setNotice("The file could not be saved. Close the app fully, open it again and retry.");
+      return false;
     }
   };
 
@@ -48,9 +50,9 @@ export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
     if (canShareFile(file)) {
       if ((await shareFile(file)) !== "failed") return;
       // The tap has been used up by now, so a new window would be blocked. The link below opens the chat.
-      await download(file);
+      if (!(await save(file))) return;
     } else {
-      void download(file);
+      void save(file);
       window.open(chat, "_blank", "noopener,noreferrer");
     }
     setAttach(file.name);
@@ -65,7 +67,7 @@ export function ReceiptFiles({ receipt }: { receipt: ReceiptDto }) {
     <section aria-label="Download and share" className="card space-y-3 p-4">
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] xl:grid-cols-2">
         {files.map(({ label, file, variant }) => (
-          <Button key={label} variant={variant} className={actionClass} disabled={!file.data} onClick={() => file.data && void download(file.data)}>
+          <Button key={label} variant={variant} className={actionClass} disabled={!file.data} onClick={() => file.data && void save(file.data)}>
             Download {label}
           </Button>
         ))}

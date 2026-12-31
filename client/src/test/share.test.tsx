@@ -131,3 +131,15 @@ it("offers another try when a file cannot be prepared", async () => {
   await press("Download PDF");
   expect(downloads).toEqual(["Receipt-0007.pdf"]);
 });
+
+it("does not claim a download when neither sharing nor saving worked", async () => {
+  allowSharing(() => Promise.reject(new DOMException("No", "NotAllowedError")));
+  vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {
+    throw new Error("No space left");
+  });
+  mockApi(routes);
+  renderApp(`/receipts/${receipt.id}`);
+  await press("Share PDF");
+  expect(await screen.findByText(/could not be saved/)).toBeInTheDocument();
+  expect(screen.queryByText(/attach that file/)).not.toBeInTheDocument();
+});

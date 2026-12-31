@@ -1,4 +1,6 @@
 import { Capacitor } from "@capacitor/core";
+import { Directory, Filesystem } from "@capacitor/filesystem";
+import { Share } from "@capacitor/share";
 import { formatRupees, type ReceiptDto } from "@receipt/shared";
 
 // The Android app's built-in browser can neither save generated files nor share them, so the phone does it there.
@@ -16,7 +18,6 @@ function toBase64(file: File): Promise<string> {
 /** Resolves to where the file went, when the person would not otherwise see it. */
 export async function downloadFile(file: File): Promise<string | undefined> {
   if (inApp()) {
-    const { Directory, Filesystem } = await import("@capacitor/filesystem");
     const data = await toBase64(file);
     const save = (name: string) => Filesystem.writeFile({ path: name, data, directory: Directory.Documents });
     // Android refuses to replace a file saved before the app was reinstalled.
@@ -51,7 +52,6 @@ export async function shareFile(file: File): Promise<"shared" | "closed" | "fail
 }
 
 async function shareInApp(file: File): Promise<void> {
-  const [{ Directory, Filesystem }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
   const folder = { path: "shared", directory: Directory.Cache };
   // WhatsApp may still be reading the last file when sharing ends, so it is removed before the next one instead.
   await Filesystem.rmdir({ ...folder, recursive: true }).catch(() => {});

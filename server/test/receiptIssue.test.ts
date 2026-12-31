@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { ReceiptDto } from "@receipt/shared";
+import { env } from "../src/config/env";
 import { getConnection } from "../src/db/connection";
 import { migrate } from "../src/db/migrations";
 import { database } from "../src/db/models";
@@ -37,6 +38,29 @@ describe("numbering", () => {
     expect(await migrate()).toEqual(["004-start-at-166"]);
     expect((await issue(team.admin)).number).toBe(next);
     expect(await migrate()).toEqual([]);
+  });
+
+  it("never goes below the first number, whatever the counter says", async () => {
+    const team = await freshOrg();
+    await database().Counter.updateOne({ _id: "receipt" }, { seq: 10 });
+    env.FIRST_RECEIPT_NUMBER = 166;
+    try {
+      const numbers = (await Promise.all([1, 2, 3].map(() => issue(team.admin)))).map((receipt) => receipt.number);
+      expect(numbers.sort()).toEqual(["#0166", "#0167", "#0168"]);
+    } finally {
+      env.FIRST_RECEIPT_NUMBER = 1;
+    }
+  });
+
+  it("corrects the spelling on new receipts and leaves issued ones alone", async () => {
+    const team = await freshOrg();
+    await saveSettings(team.admin, { purposeLine: "माँ क्षीरजम्बा यज्ञ कार्य" }).expect(200);
+    const old = await issue(team.admin);
+    await getConnection().db!.collection<{ _id: string }>("migrations").deleteOne({ _id: "005-ksheerjamba" });
+    expect(await migrate()).toEqual(["005-ksheerjamba"]);
+    const html = async (id: string) => (await team.admin.get(`/receipts/${id}/html`).expect(200)).text;
+    expect(await html((await issue(team.admin)).id)).toContain("माँ क्षीरजाम्बा यज्ञ कार्य");
+    expect(await html(old.id)).toContain("माँ क्षीरजम्बा यज्ञ कार्य");
   });
 
   it("does not use up a number when a receipt is refused", async () => {

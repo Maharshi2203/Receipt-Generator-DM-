@@ -8,6 +8,7 @@ import { replaceSession } from "./auth/session";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { createQueryClient } from "./lib/queryClient";
 import { hideSplash } from "./lib/splash";
+import { keepUpToDate } from "./lib/update";
 import "./index.css";
 
 const client = createQueryClient();
@@ -25,6 +26,7 @@ createRoot(document.getElementById("root")!).render(
   </StrictMode>,
 );
 hideSplash(client);
+if (import.meta.env.PROD) keepUpToDate();
 
 // Makes the app installable. It stores only a "no connection" page: see public/sw.js.
 if (import.meta.env.PROD && "serviceWorker" in navigator) {

@@ -66,6 +66,14 @@ const migrations: Migration[] = [
         .updateOne({ _id: "receipt", seq: { $lt: 165 } }, { $set: { seq: 165 } });
     },
   },
+  {
+    // Corrects the spelling on new receipts. Issued receipts keep the words they were issued with.
+    id: "005-ksheerjamba",
+    async up(db) {
+      const purposeLine = { $replaceAll: { input: "$purposeLine", find: "क्षीरजम्बा", replacement: "क्षीरजाम्बा" } };
+      await db.collection("settings").updateMany({ purposeLine: /क्षीरजम्बा/ }, [{ $set: { purposeLine } }]);
+    },
+  },
 ];
 
 /** Applies whatever has not run yet and returns its names. */
