@@ -80,15 +80,12 @@ export const receiptFormSchema = receiptFields
 export const cancelReceiptSchema = z.object({ reason: line(200).min(3, "Say why, in at least 3 characters") });
 export const linkReceiptSchema = z.object({ userId: objectIdSchema });
 
-export const listReceiptsSchema = z.object({
+const receiptFilters = {
   search: z.string().trim().max(100).optional(),
   status: z.enum(RECEIPT_STATUSES).optional(),
-  paymentMethod: z.enum(PAYMENT_METHOD_KEYS).optional(),
-  linked: z.enum(["yes", "no"]).optional(),
-  from: dateSchema.optional(),
-  to: dateSchema.optional(),
-  ...pageQuery,
-});
+};
+export const listReceiptsSchema = z.object({ ...receiptFilters, city: z.string().trim().max(80).optional(), ...pageQuery });
+export const cityReportSchema = z.object({ ...receiptFilters, city: z.string().trim().min(1, "Choose a city").max(80) });
 
 export const myReceiptsSchema = z.object(pageQuery);
 

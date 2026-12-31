@@ -1,6 +1,6 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { todayInIndia, type MemberDto, type ReceiptDto, type SettingsDto } from "@receipt/shared";
 import { failure, mockApi, signedIn, renderApp, type Handler } from "./render";
 
@@ -266,4 +266,40 @@ it("shows the admin who received the payment, or that nobody was entered", async
   paymentReceivedBy = null;
   renderApp(`/receipts/${receipt.id}`);
   expect(await row()).toHaveTextContent("Not entered");
+});
+
+describe("city filter", () => {
+  const item = { id: receipt.id, number: "#0007", status: "ISSUED", date: "2026-10-21", receivedFrom: "सीता देवी", amountPaise: 50_000, paymentMethod: "UPI", linked: false };
+  const page = { items: [item], total: 1, page: 1, pageSize: 20, issuedPaise: 50_000 };
+
+  it("offers only status and city, and shows a city as a table with its PDF", async () => {
+    const asked: string[] = [];
+    const calls = mockApi({
+      ...base,
+      "GET /receipts": (_body, url) => (asked.push(url.search), { body: page }),
+      "GET /receipts/cities": () => ({ body: ["सागवाड़ा", "उदयपुर"] }),
+      "GET /receipts/city-report/pdf": (_body, url) => (asked.push(`pdf${url.search}`), { body: "pdf" }),
+    });
+    const saved: string[] = [];
+    URL.createObjectURL = () => "blob:file";
+    URL.revokeObjectURL = () => {};
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      saved.push(this.download);
+    };
+    renderApp("/receipts");
+    await userEvent.click(await screen.findByText("Filters"));
+    expect(screen.getAllByRole("combobox")).toHaveLength(2);
+    expect(screen.queryByRole("table")).toBeNull();
+    await userEvent.selectOptions(screen.getByLabelText("City"), await screen.findByRole("option", { name: "सागवाड़ा" }));
+    const table = await screen.findByRole("table");
+    expect(within(table).getByRole("link", { name: "#0007" })).toBeInTheDocument();
+    expect(within(table).getByRole("rowheader", { name: /Total/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Download PDF" }));
+    await vi.waitFor(() => expect(saved).toEqual(["receipts-सागवाड़ा.pdf"]));
+    HTMLAnchorElement.prototype.click = click;
+    const city = new URLSearchParams({ city: "सागवाड़ा" }).toString();
+    expect(asked.at(-1)).toBe(`pdf?${city}`);
+    expect(calls).toContain("GET /receipts/city-report/pdf");
+  });
 });

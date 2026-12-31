@@ -29,7 +29,7 @@ export type PrintableReceipt = Pick<
   | "note"
 > & { number: string; letterhead: Letterhead };
 
-class Html {
+export class Html {
   constructor(readonly value: string) {}
 }
 
@@ -37,7 +37,7 @@ const escape = (text: string) =>
   text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 /** Escapes every inserted value unless it was itself built with this function. */
-function html(strings: TemplateStringsArray, ...values: (string | number | Html | Html[] | null)[]): Html {
+export function html(strings: TemplateStringsArray, ...values: (string | number | Html | Html[] | null)[]): Html {
   const show = (value: (typeof values)[number]): string => {
     if (value === null) return "";
     if (Array.isArray(value)) return value.map((item) => item.value).join("");

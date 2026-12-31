@@ -105,9 +105,6 @@ it("searches, filters and pages", async () => {
   expect(await numbers({ search: "2" })).toEqual(["#0002"]);
   expect(await numbers({ search: ".*" })).toEqual([]);
   expect(await numbers({ status: "CANCELLED" })).toEqual(["#0003"]);
-  expect(await numbers({ paymentMethod: "UPI" })).toEqual(["#0002"]);
-  expect(await numbers({ linked: "yes" })).toEqual(["#0001"]);
-  expect(await numbers({ linked: "no", from: "2026-02-10", to: "2026-02-28" })).toEqual(["#0002"]);
   expect(await numbers({ pageSize: "2", page: "2" })).toEqual(["#0001"]);
-  await team.admin.get("/receipts?from=yesterday").expect(400);
+  await team.admin.get("/receipts?status=LOST").expect(400);
 });

@@ -100,6 +100,11 @@ export interface ReceiptListItem {
   linked: boolean;
 }
 
+/** The total covers every receipt that matches, on all pages, except cancelled ones. */
+export interface ReceiptListPage extends Page<ReceiptListItem> {
+  issuedPaise: number;
+}
+
 export interface ApiErrorBody {
   error: { code: string; message: string; fields?: Record<string, string> };
 }

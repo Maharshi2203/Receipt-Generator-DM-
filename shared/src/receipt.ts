@@ -30,6 +30,9 @@ export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
 
 export const IMAGE_KINDS = ["left-emblem", "right-emblem", "signature"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
+/** Stands for receipts without a place in the city filter. */
+export const NO_CITY = "-";
+
 /** Vercel refuses anything above 4.5 MB. */
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 

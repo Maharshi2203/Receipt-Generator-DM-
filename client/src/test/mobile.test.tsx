@@ -9,7 +9,7 @@ import { mockApi, renderApp, signedIn } from "./render";
 const empty = () => ({ body: { items: [], total: 0, page: 1, pageSize: 20 } });
 
 it("opens the phone menu, moves to a page and closes it", async () => {
-  mockApi({ "GET /auth/me": () => ({ body: signedIn("ADMIN") }), "GET /receipts": empty, "GET /users": empty });
+  mockApi({ "GET /auth/me": () => ({ body: signedIn("ADMIN") }), "GET /receipts": empty, "GET /receipts/cities": () => ({ body: [] }), "GET /users": empty });
   renderApp("/receipts");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   await userEvent.click(await screen.findByRole("button", { name: "Open menu" }));

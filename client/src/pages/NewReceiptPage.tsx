@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
+  NO_CITY,
   PAYMENT_METHODS,
   PAYMENT_METHOD_KEYS,
   RELATIONS,
@@ -40,7 +41,6 @@ import {
 } from "../components/ui";
 import { useForm } from "../lib/hooks";
 
-const NO_CITY = "-";
 
 export function NewReceiptPage() {
   const { user: me } = useSignedIn();

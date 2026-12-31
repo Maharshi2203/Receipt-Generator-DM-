@@ -1,14 +1,10 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
-import {
-  PAYMENT_METHODS,
-  PAYMENT_METHOD_KEYS,
-  type Page,
-  type ReceiptListItem,
-} from "@receipt/shared";
+import { NO_CITY, type ReceiptListPage } from "@receipt/shared";
 import { api, query } from "../api/client";
 import { useSignedIn } from "../auth/session";
+import { CityTable } from "../components/CityTable";
 import { Icon } from "../components/Icon";
 import { ReceiptList } from "../components/ReceiptList";
 import {
@@ -24,7 +20,7 @@ import {
 } from "../components/ui";
 import { useDebounced } from "../lib/hooks";
 
-const NO_FILTERS = { search: "", status: "", paymentMethod: "", linked: "", from: "", to: "" };
+const NO_FILTERS = { search: "", status: "", city: "" };
 
 export function ReceiptsPage() {
   const { user: me } = useSignedIn();
@@ -34,9 +30,10 @@ export function ReceiptsPage() {
   const params = query({ ...filters, search, page });
   const receipts = useQuery({
     queryKey: ["receipts", me.id, params],
-    queryFn: () => api.get<Page<ReceiptListItem>>(`/receipts?${params}`),
+    queryFn: () => api.get<ReceiptListPage>(`/receipts?${params}`),
     placeholderData: keepPreviousData,
   });
+  const cities = useQuery({ queryKey: ["receipts", me.id, "cities"], queryFn: () => api.get<string[]>("/receipts/cities") });
   const set = (key: keyof typeof NO_FILTERS) => (event: { target: { value: string } }) => {
     setFilters({ ...filters, [key]: event.target.value });
     setPage(1);
@@ -78,21 +75,15 @@ export function ReceiptsPage() {
               <option value="ISSUED">Issued / जारी</option>
               <option value="CANCELLED">Cancelled / रद्द</option>
             </SelectField>
-            <SelectField label="Payment method" hindi="भुगतान विधि" value={filters.paymentMethod} onChange={set("paymentMethod")}>
+            <SelectField label="City" hindi="शहर" value={filters.city} onChange={set("city")}>
               <option value="">All / सभी</option>
-              {PAYMENT_METHOD_KEYS.map((key) => (
-                <option key={key} value={key}>
-                  {PAYMENT_METHODS[key].english} / {PAYMENT_METHODS[key].hindi}
+              {cities.data?.map((city) => (
+                <option key={city} value={city}>
+                  {city}
                 </option>
               ))}
+              <option value={NO_CITY}>No city / शहर नहीं</option>
             </SelectField>
-            <SelectField label="Account" hindi="खाता" value={filters.linked} onChange={set("linked")}>
-              <option value="">All / सभी</option>
-              <option value="yes">Linked to an account / खाते से जुड़ी</option>
-              <option value="no">One-time recipient / एक बार के लिए</option>
-            </SelectField>
-            <TextField label="From date" hindi="इस तारीख से" type="date" value={filters.from} onChange={set("from")} />
-            <TextField label="To date" hindi="इस तारीख तक" type="date" value={filters.to} onChange={set("to")} />
             <Button
               variant="secondary"
               className="self-end"
@@ -108,7 +99,8 @@ export function ReceiptsPage() {
         </details>
       </div>
 
-      {receipts.isPending ? (
+      {/* The last city's rows and total must never show under the next city's name. */}
+      {receipts.isPending || (filters.city && receipts.isPlaceholderData) ? (
         <Loading label="Loading receipts" />
       ) : receipts.isError ? (
         <ErrorState error={receipts.error} onRetry={() => void receipts.refetch()} />
@@ -120,6 +112,14 @@ export function ReceiptsPage() {
             Check your <Link className="font-medium text-brand underline" to="/settings">Settings</Link>, then issue the first one.
           </EmptyState>
         )
+      ) : filters.city ? (
+        <CityTable
+          key={filters.city}
+          city={filters.city}
+          params={query({ ...filters, search })}
+          data={receipts.data}
+          onPage={setPage}
+        />
       ) : (
         <>
           <p role="status" className="mb-2 text-sm text-muted">

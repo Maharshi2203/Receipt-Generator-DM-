@@ -1,7 +1,9 @@
 import { Router, type Request } from "express";
 import type { QueryFilter } from "mongoose";
 import {
+  NO_CITY,
   cancelReceiptSchema,
+  cityReportSchema,
   createReceiptSchema,
   linkReceiptSchema,
   listReceiptsSchema,
@@ -10,6 +12,8 @@ import {
   receiptContentSchema,
   type Page,
   type ReceiptListItem,
+  type ReceiptListPage,
+  type ReceiptStatus,
 } from "@receipt/shared";
 import { database } from "../../db/models";
 import type { Receipt } from "../../db/receiptModels";
@@ -18,7 +22,9 @@ import { escapeRegex, idParam, parse } from "../../lib/http";
 import { authenticate, currentUser, requireAdmin } from "../../middleware/authenticate";
 import { consume } from "../../middleware/rateLimit";
 import { MIME_TYPES, renderFile } from "../../render/files";
+import { renderCityReport } from "../../render/cityReport";
 import { renderReceipt, sendReceiptHtml } from "../../render/receipt";
+import { loadLetterhead } from "../settings/service";
 import { issueReceipt, previewContent, toListItem, toPrintable, toReceiptDto } from "./service";
 
 /** Admins can open any receipt. Users only their own, and anything else looks like it does not exist. */
@@ -34,15 +40,16 @@ export async function readableReceipt(req: Request): Promise<Receipt> {
 export const receiptRoutes = Router();
 receiptRoutes.use(authenticate);
 
-receiptRoutes.get("/", requireAdmin, async (req, res) => {
-  const db = database();
-  const { search, status, paymentMethod, linked, from, to, page, pageSize } = parse(listReceiptsSchema, req.query);
-  const filter: QueryFilter<Receipt> = {
-    ...(status && { status }),
-    ...(paymentMethod && { paymentMethod }),
-    ...(linked && { userId: linked === "yes" ? { $ne: null } : null }),
-    ...((from || to) && { date: { ...(from && { $gte: from }), ...(to && { $lte: to }) } }),
-  };
+/** The same place can be stored in two spellings that look identical, so places are compared in one form. */
+const samePlace = (text: string) => text.trim().normalize("NFC");
+
+async function listFilter({ search, status, city }: { search?: string | undefined; status?: ReceiptStatus | undefined; city?: string | undefined }) {
+  const filter: QueryFilter<Receipt> = { ...(status && { status }) };
+  if (city === NO_CITY) filter.place = null;
+  else if (city) {
+    const places = await database().Receipt.distinct("place");
+    filter.place = { $in: places.filter((place) => place !== null && samePlace(place) === samePlace(city)) };
+  }
   if (search) {
     const number = /^#?0*(\d{1,9})$/.exec(search)?.[1];
     if (search.startsWith("#") && number) {
@@ -58,16 +65,59 @@ receiptRoutes.get("/", requireAdmin, async (req, res) => {
       ];
     }
   }
-  const [receipts, total] = await Promise.all([
+  return filter;
+}
+
+async function issuedPaise(filter: QueryFilter<Receipt>): Promise<number> {
+  const [sum] = await database().Receipt.aggregate<{ paise: number }>([
+    { $match: { $and: [filter, { status: "ISSUED" }] } },
+    { $group: { _id: null, paise: { $sum: "$amountPaise" } } },
+  ]);
+  return sum?.paise ?? 0;
+}
+
+receiptRoutes.get("/", requireAdmin, async (req, res) => {
+  const db = database();
+  const { page, pageSize, ...filters } = parse(listReceiptsSchema, req.query);
+  const filter = await listFilter(filters);
+  const [receipts, total, paise] = await Promise.all([
     db.Receipt.find(filter)
       .sort({ sequence: -1 })
       .skip((page - 1) * pageSize)
       .limit(pageSize)
       .lean(),
     db.Receipt.countDocuments(filter),
+    issuedPaise(filter),
   ]);
-  const body: Page<ReceiptListItem> = { items: receipts.map(toListItem), total, page, pageSize };
+  const body: ReceiptListPage = { items: receipts.map(toListItem), total, page, pageSize, issuedPaise: paise };
   res.json(body);
+});
+
+/** Every city in the member list, and every place already on a receipt. */
+receiptRoutes.get("/cities", requireAdmin, async (_req, res) => {
+  const db = database();
+  const [places, cities] = await Promise.all([db.Receipt.distinct("place"), db.Member.distinct("city")]);
+  const names = new Set([...places, ...cities].flatMap((name) => (name?.trim() ? [samePlace(name)] : [])));
+  res.json([...names].sort(new Intl.Collator("hi").compare));
+});
+
+/** About 3.5 MB as a PDF. Vercel refuses files above 4.5 MB. */
+const MOST_ROWS = 1500;
+
+receiptRoutes.get("/city-report/pdf", requireAdmin, async (req, res) => {
+  const db = database();
+  const { city, status, search } = parse(cityReportSchema, req.query);
+  const filter = await listFilter({ city, status, search });
+  const [receipts, paise, letterhead] = await Promise.all([
+    db.Receipt.find(filter).sort({ sequence: -1 }).limit(MOST_ROWS + 1).lean(),
+    issuedPaise(filter),
+    loadLetterhead(db),
+  ]);
+  if (receipts.length > MOST_ROWS) {
+    throw new AppError(400, "TOO_MANY", `This table has more than ${MOST_ROWS} receipts. Search or choose a status to make it shorter.`);
+  }
+  const page = renderCityReport({ organisationName: letterhead.name, city, status, search, receipts, issuedPaise: paise });
+  res.attachment("receipts.pdf").type(MIME_TYPES.pdf).send(await renderFile(page, "pdf"));
 });
 
 /** The signed-in person's own receipts. The account comes from the session, never from the request. */
