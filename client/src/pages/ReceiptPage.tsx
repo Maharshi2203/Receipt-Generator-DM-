@@ -70,7 +70,7 @@ export function ReceiptPage() {
   ];
   if (!admin && data.cancelledAt) rows.push(["Cancelled", formatDateTime(data.cancelledAt)]);
   if (admin) {
-    if (admin.paymentReceivedBy) rows.push(["Payment received by", admin.paymentReceivedBy]);
+    rows.push(["Payment received by", admin.paymentReceivedBy ?? "Not entered"]);
     rows.push([
       "Account",
       admin.linkedUser ? `${admin.linkedUser.name}, ${formatPhone(admin.linkedUser.phone)}` : "One-time recipient",

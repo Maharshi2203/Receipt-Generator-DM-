@@ -124,11 +124,6 @@ export const toListItem = (receipt: Receipt): ReceiptListItem => ({
   linked: receipt.userId !== null,
 });
 
-export const toAdminListItem = (receipt: Receipt): ReceiptListItem => ({
-  ...toListItem(receipt),
-  paymentReceivedBy: receipt.paymentReceivedBy ?? null,
-});
-
 const toOwnerDto = (receipt: Receipt): ReceiptDto => ({
   id: String(receipt._id),
   number: formatReceiptNumber(receipt.sequence),

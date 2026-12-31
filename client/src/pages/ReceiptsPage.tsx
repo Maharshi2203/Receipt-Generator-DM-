@@ -126,7 +126,7 @@ export function ReceiptsPage() {
             {receipts.data.total} {receipts.data.total === 1 ? "receipt" : "receipts"}
             {filtered && " found"}
           </p>
-          <ReceiptList data={receipts.data} onPage={setPage} admin />
+          <ReceiptList data={receipts.data} onPage={setPage} />
         </>
       )}
     </>

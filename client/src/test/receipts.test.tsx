@@ -249,3 +249,21 @@ it("returns to sign-in when the session ends while a receipt is open", async () 
   renderApp(`/receipts/${receipt.id}`);
   expect(await screen.findByRole("heading", { name: "Sign in" })).toBeInTheDocument();
 });
+
+it("shows the admin who received the payment, or that nobody was entered", async () => {
+  let paymentReceivedBy: string | null = "मोहन शर्मा";
+  mockApi({
+    "GET /auth/me": () => ({ body: signedIn("ADMIN") }),
+    [`GET /receipts/${receipt.id}`]: () => ({ body: { ...receipt, admin: { ...receipt.admin, paymentReceivedBy } } }),
+    [`GET /receipts/${receipt.id}/html`]: () => ({ body: "<p>receipt</p>" }),
+    [`GET /receipts/${receipt.id}/png`]: () => ({ body: "png" }),
+    [`GET /receipts/${receipt.id}/pdf`]: () => ({ body: "pdf" }),
+  });
+  const row = async () => (await screen.findByText("Payment received by")).parentElement;
+  const { unmount } = renderApp(`/receipts/${receipt.id}`);
+  expect(await row()).toHaveTextContent("मोहन शर्मा");
+  unmount();
+  paymentReceivedBy = null;
+  renderApp(`/receipts/${receipt.id}`);
+  expect(await row()).toHaveTextContent("Not entered");
+});

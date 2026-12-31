@@ -87,8 +87,7 @@ describe("issuing", () => {
     const owner = await member(org.admin);
     const receipt = await issue(org.admin, { userId: owner.id, paymentReceivedBy: " मोहन लाल " });
     expect(receipt.admin?.paymentReceivedBy).toBe("मोहन लाल");
-    const found = (await org.admin.get(`/receipts?search=${encodeURIComponent("मोहन")}`).expect(200)).body;
-    expect(found.items).toMatchObject([{ id: receipt.id, paymentReceivedBy: "मोहन लाल" }]);
+    expect((await org.admin.get("/receipts").expect(200)).text).not.toContain("मोहन");
     for (const path of ["/receipts/mine", `/receipts/${receipt.id}`, `/receipts/${receipt.id}/html`]) {
       const { text } = await owner.client.get(path).expect(200);
       expect(text).not.toMatch(/मोहन|paymentReceivedBy/);

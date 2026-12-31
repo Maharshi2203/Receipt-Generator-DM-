@@ -98,8 +98,6 @@ export interface ReceiptListItem {
   amountPaise: number;
   paymentMethod: PaymentMethod;
   linked: boolean;
-  /** Sent to admins only. */
-  paymentReceivedBy?: string | null;
 }
 
 export interface ApiErrorBody {
