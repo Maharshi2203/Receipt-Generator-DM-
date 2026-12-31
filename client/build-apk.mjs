@@ -19,7 +19,8 @@ if (address.protocol !== "https:" && !(address.protocol === "http:" && address.h
 const windows = process.platform === "win32";
 const env = { ...process.env, APP_ADDRESS: address.origin };
 const studioJava = "C:\\Program Files\\Android\\Android Studio\\jbr";
-if (!env.JAVA_HOME && existsSync(studioJava)) env.JAVA_HOME = studioJava;
+const javaWorks = env.JAVA_HOME && existsSync(join(env.JAVA_HOME, "bin", windows ? "java.exe" : "java"));
+if (!javaWorks && existsSync(studioJava)) env.JAVA_HOME = studioJava;
 const usualSdk = env.LOCALAPPDATA && join(env.LOCALAPPDATA, "Android", "Sdk");
 if (!env.ANDROID_HOME && usualSdk && existsSync(usualSdk)) env.ANDROID_HOME = usualSdk;
 if (!env.ANDROID_HOME && !existsSync(join(root, "android", "local.properties"))) {
