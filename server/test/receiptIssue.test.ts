@@ -83,14 +83,18 @@ describe("issuing", () => {
     await org.admin.post("/receipts", receiptInput({ amountPaise: 10.5 })).expect(400);
   });
 
-  it("prints who received the payment, and no empty line without it", async () => {
-    const html = async (id: string) => (await org.admin.get(`/receipts/${id}/html`).expect(200)).text;
-    const named = await issue(org.admin, { paymentReceivedBy: " <b>मोहन</b> " });
-    expect(named.paymentReceivedBy).toBe("<b>मोहन</b>");
-    expect(await html(named.id)).toMatch(/भुगतान प्राप्तकर्ता.*&#60;b&#62;मोहन/);
-    const plain = await issue(org.admin);
-    expect(plain.paymentReceivedBy).toBeNull();
-    expect(await html(plain.id)).not.toContain("भुगतान प्राप्तकर्ता");
+  it("shows who received the payment to admins only, never on the receipt or to its owner", async () => {
+    const owner = await member(org.admin);
+    const receipt = await issue(org.admin, { userId: owner.id, paymentReceivedBy: " मोहन लाल " });
+    expect(receipt.admin?.paymentReceivedBy).toBe("मोहन लाल");
+    const found = (await org.admin.get(`/receipts?search=${encodeURIComponent("मोहन")}`).expect(200)).body;
+    expect(found.items).toMatchObject([{ id: receipt.id, paymentReceivedBy: "मोहन लाल" }]);
+    for (const path of ["/receipts/mine", `/receipts/${receipt.id}`, `/receipts/${receipt.id}/html`]) {
+      const { text } = await owner.client.get(path).expect(200);
+      expect(text).not.toMatch(/मोहन|paymentReceivedBy/);
+    }
+    expect((await org.admin.get(`/receipts/${receipt.id}/html`)).text).not.toMatch(/मोहन|भुगतान प्राप्तकर्ता/);
+    expect((await issue(org.admin)).admin?.paymentReceivedBy).toBeNull();
     await org.admin.post("/receipts", receiptInput({ paymentReceivedBy: "x".repeat(81) })).expect(400);
   });
 

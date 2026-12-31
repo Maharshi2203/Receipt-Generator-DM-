@@ -124,6 +124,11 @@ export const toListItem = (receipt: Receipt): ReceiptListItem => ({
   linked: receipt.userId !== null,
 });
 
+export const toAdminListItem = (receipt: Receipt): ReceiptListItem => ({
+  ...toListItem(receipt),
+  paymentReceivedBy: receipt.paymentReceivedBy ?? null,
+});
+
 const toOwnerDto = (receipt: Receipt): ReceiptDto => ({
   id: String(receipt._id),
   number: formatReceiptNumber(receipt.sequence),
@@ -138,7 +143,6 @@ const toOwnerDto = (receipt: Receipt): ReceiptDto => ({
   amountInWords: receipt.amountInWords,
   paymentMethod: receipt.paymentMethod,
   referenceNumber: receipt.referenceNumber,
-  paymentReceivedBy: receipt.paymentReceivedBy ?? null,
   note: receipt.note,
   organisationName: receipt.letterhead.name,
   issuedAt: receipt.createdAt.toISOString(),
@@ -162,6 +166,7 @@ export async function toReceiptDto(viewer: SignedInUser, receipt: Receipt): Prom
     admin: {
       linkedUser: owner ? { id: String(owner._id), name: owner.name, phone: owner.phone } : null,
       recipientPhone: receipt.recipientPhone,
+      paymentReceivedBy: receipt.paymentReceivedBy ?? null,
       issuedBy: person(receipt.createdBy)?.name ?? "",
       cancelReason: receipt.cancelReason,
       cancelledBy: person(receipt.cancelledBy)?.name ?? null,

@@ -68,9 +68,9 @@ export function ReceiptPage() {
       PAYMENT_METHODS[data.paymentMethod].english + (data.referenceNumber ? `, ${data.referenceNumber}` : ""),
     ],
   ];
-  if (data.paymentReceivedBy) rows.push(["Payment received by", data.paymentReceivedBy]);
   if (!admin && data.cancelledAt) rows.push(["Cancelled", formatDateTime(data.cancelledAt)]);
   if (admin) {
+    if (admin.paymentReceivedBy) rows.push(["Payment received by", admin.paymentReceivedBy]);
     rows.push([
       "Account",
       admin.linkedUser ? `${admin.linkedUser.name}, ${formatPhone(admin.linkedUser.phone)}` : "One-time recipient",

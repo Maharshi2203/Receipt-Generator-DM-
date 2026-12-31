@@ -63,7 +63,6 @@ export interface ReceiptDto {
   amountInWords: string;
   paymentMethod: PaymentMethod;
   referenceNumber: string | null;
-  paymentReceivedBy: string | null;
   note: string | null;
   organisationName: string;
   issuedAt: string;
@@ -72,6 +71,7 @@ export interface ReceiptDto {
   admin?: {
     linkedUser: { id: string; name: string; phone: string } | null;
     recipientPhone: string | null;
+    paymentReceivedBy: string | null;
     issuedBy: string;
     cancelReason: string | null;
     cancelledBy: string | null;
@@ -98,6 +98,8 @@ export interface ReceiptListItem {
   amountPaise: number;
   paymentMethod: PaymentMethod;
   linked: boolean;
+  /** Sent to admins only. */
+  paymentReceivedBy?: string | null;
 }
 
 export interface ApiErrorBody {

@@ -358,7 +358,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
             name="paymentReceivedBy"
             autoComplete="off"
             maxLength={80}
-            defaultValue={original?.paymentReceivedBy ?? ""}
+            defaultValue={original?.admin?.paymentReceivedBy ?? ""}
             error={errors.paymentReceivedBy}
           />
           <TextField

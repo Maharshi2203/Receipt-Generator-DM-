@@ -19,7 +19,7 @@ import { authenticate, currentUser, requireAdmin } from "../../middleware/authen
 import { consume } from "../../middleware/rateLimit";
 import { MIME_TYPES, renderFile } from "../../render/files";
 import { renderReceipt, sendReceiptHtml } from "../../render/receipt";
-import { issueReceipt, previewContent, toListItem, toPrintable, toReceiptDto } from "./service";
+import { issueReceipt, previewContent, toAdminListItem, toListItem, toPrintable, toReceiptDto } from "./service";
 
 /** Admins can open any receipt. Users only their own, and anything else looks like it does not exist. */
 export async function readableReceipt(req: Request): Promise<Receipt> {
@@ -54,6 +54,7 @@ receiptRoutes.get("/", requireAdmin, async (req, res) => {
         { relativeName: text },
         { place: text },
         { referenceNumber: text },
+        { paymentReceivedBy: text },
         ...(number ? [{ sequence: Number(number) }] : []),
       ];
     }
@@ -66,7 +67,7 @@ receiptRoutes.get("/", requireAdmin, async (req, res) => {
       .lean(),
     db.Receipt.countDocuments(filter),
   ]);
-  const body: Page<ReceiptListItem> = { items: receipts.map(toListItem), total, page, pageSize };
+  const body: Page<ReceiptListItem> = { items: receipts.map(toAdminListItem), total, page, pageSize };
   res.json(body);
 });
 

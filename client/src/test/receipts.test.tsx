@@ -26,7 +26,6 @@ const receipt: ReceiptDto = {
   amountInWords: "",
   paymentMethod: "UPI",
   referenceNumber: "TXN77",
-  paymentReceivedBy: "मोहन शर्मा",
   note: null,
   organisationName: "Test Samaj",
   issuedAt: "2026-10-21T06:00:00.000Z",
@@ -34,6 +33,7 @@ const receipt: ReceiptDto = {
   admin: {
     linkedUser: null,
     recipientPhone: null,
+    paymentReceivedBy: "मोहन शर्मा",
     issuedBy: "Asha Patel",
     cancelReason: null,
     cancelledBy: null,

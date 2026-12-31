@@ -18,7 +18,6 @@ const receipt: ReceiptDto = {
   amountInWords: "",
   paymentMethod: "CASH",
   referenceNumber: null,
-  paymentReceivedBy: null,
   note: null,
   organisationName: "Test Samaj",
   issuedAt: "2026-10-21T06:00:00.000Z",
@@ -26,6 +25,7 @@ const receipt: ReceiptDto = {
   admin: {
     linkedUser: null,
     recipientPhone: "+919812345678",
+    paymentReceivedBy: null,
     issuedBy: "Asha Patel",
     cancelReason: null,
     cancelledBy: null,
