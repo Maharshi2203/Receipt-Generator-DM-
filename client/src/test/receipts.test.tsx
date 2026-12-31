@@ -295,7 +295,10 @@ describe("city filter", () => {
     const table = await screen.findByRole("table");
     expect(within(table).getByRole("link", { name: "#0007" })).toBeInTheDocument();
     expect(within(table).getByRole("rowheader", { name: /Total/ })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Download PDF" }));
+    const button = await screen.findByRole("button", { name: "Download PDF" });
+    // It is ready before the tap, so the download starts with it.
+    expect(calls).toContain("GET /receipts/city-report/pdf");
+    await userEvent.click(button);
     await vi.waitFor(() => expect(saved).toEqual(["receipts-सागवाड़ा.pdf"]));
     HTMLAnchorElement.prototype.click = click;
     const city = new URLSearchParams({ city: "सागवाड़ा" }).toString();

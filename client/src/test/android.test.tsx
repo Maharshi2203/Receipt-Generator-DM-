@@ -31,6 +31,12 @@ it("uses another name when Android refuses to replace the file", async () => {
   expect(writeFile.mock.calls[1]![0].path).toMatch(/^Receipt-0007-\d+\.pdf$/);
 });
 
+it("falls back to a plain name when the phone refuses a Hindi one", async () => {
+  writeFile.mockRejectedValueOnce(new Error("EINVAL")).mockRejectedValueOnce(new Error("EINVAL"));
+  expect(await downloadFile(new File(["pdf"], "receipts-सागवाड़ा.pdf"))).toBe("Documents");
+  expect(writeFile.mock.calls[2]![0].path).toMatch(/^receipts-\d+\.pdf$/);
+});
+
 it("shares the file through the phone, after removing the last one", async () => {
   expect(canShareFile(file)).toBe(true);
   expect(await shareFile(file)).toBe("shared");

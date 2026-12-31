@@ -21,7 +21,10 @@ export async function downloadFile(file: File): Promise<string | undefined> {
     const data = await toBase64(file);
     const save = (name: string) => Filesystem.writeFile({ path: name, data, directory: Directory.Documents });
     // Android refuses to replace a file saved before the app was reinstalled.
-    await save(file.name).catch(() => save(file.name.replace(/(\.\w+)$/, `-${Date.now()}$1`)));
+    await save(file.name)
+      .catch(() => save(file.name.replace(/(\.\w+)$/, `-${Date.now()}$1`)))
+      // Some phones refuse Hindi letters in a file name.
+      .catch(() => save(`receipts-${Date.now()}${/\.\w+$/.exec(file.name)?.[0] ?? ""}`));
     return "Documents";
   }
   const url = URL.createObjectURL(file);

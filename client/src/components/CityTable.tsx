@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
 import { NO_CITY, PAYMENT_METHODS, formatReceiptDate, formatRupees, type ReceiptListPage } from "@receipt/shared";
 import { api } from "../api/client";
-import { downloadFile } from "../lib/share";
+import { useSignedIn } from "../auth/session";
+import { canShareFile, downloadFile, shareFile } from "../lib/share";
 import { Button, FormError, Pager, Spinner, StatusBadge } from "./ui";
 
 const cell = "px-3 py-2.5 text-left align-top whitespace-nowrap";
@@ -19,25 +21,32 @@ export function CityTable({
   data: ReceiptListPage;
   onPage: (page: number) => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<unknown>();
+  const { user: me } = useSignedIn();
   const [notice, setNotice] = useState("");
   const name = city === NO_CITY ? "No city / शहर नहीं" : city;
-
-  const download = async () => {
-    setBusy(true);
-    setProblem(undefined);
-    setNotice("");
-    try {
+  // Prepared before the tap, because phones can block a file that arrives seconds after it.
+  const pdf = useQuery({
+    queryKey: ["receipts", me.id, "city-pdf", params, data.total, data.issuedPaise],
+    queryFn: async () => {
       const blob = await api.blob(`/receipts/city-report/pdf?${params}`);
       const fileCity = city === NO_CITY ? "no-city" : city.replace(/[\\/:*?"<>|\s]+/g, "-");
-      const folder = await downloadFile(new File([blob], `receipts-${fileCity}.pdf`, { type: "application/pdf" }));
+      return new File([blob], `receipts-${fileCity}.pdf`, { type: "application/pdf" });
+    },
+    staleTime: Infinity,
+  });
+
+  const download = async (file: File) => {
+    setNotice("");
+    try {
+      const folder = await downloadFile(file);
       if (folder) setNotice(`Saved in ${folder}.`);
-    } catch (error) {
-      setProblem(error);
-    } finally {
-      setBusy(false);
+    } catch {
+      setNotice("The PDF could not be saved. Use Share PDF instead.");
     }
+  };
+  const share = async (file: File) => {
+    setNotice("");
+    if ((await shareFile(file)) === "failed") await download(file);
   };
 
   return (
@@ -49,14 +58,24 @@ export function CityTable({
             {data.total} {data.total === 1 ? "receipt" : "receipts"} · Total ₹{formatRupees(data.issuedPaise)}
           </p>
         </div>
-        <Button onClick={() => void download()} disabled={busy}>
-          {busy && <Spinner />}
-          {busy ? "Preparing PDF" : "Download PDF"}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => pdf.data && void download(pdf.data)} disabled={!pdf.data}>
+            {pdf.isFetching && <Spinner />}
+            {pdf.isFetching ? "Preparing PDF" : "Download PDF"}
+          </Button>
+          {pdf.data && canShareFile(pdf.data) && (
+            <Button variant="secondary" onClick={() => pdf.data && void share(pdf.data)}>
+              Share PDF
+            </Button>
+          )}
+        </div>
       </div>
-      {problem !== undefined && (
-        <div className="mb-3">
-          <FormError error={problem} />
+      {pdf.isError && !pdf.isFetching && (
+        <div className="mb-3 space-y-2">
+          <FormError error={pdf.error} />
+          <Button variant="secondary" onClick={() => void pdf.refetch()}>
+            Prepare the PDF again
+          </Button>
         </div>
       )}
       {notice && (
