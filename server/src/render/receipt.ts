@@ -26,6 +26,7 @@ export type PrintableReceipt = Pick<
   | "amountInWords"
   | "paymentMethod"
   | "referenceNumber"
+  | "paymentReceivedBy"
   | "note"
 > & { number: string; letterhead: Letterhead };
 
@@ -102,6 +103,8 @@ body{font-family:"Receipt",sans-serif;color:#b5281f;background:#eaf1ed;-webkit-p
 .meta b{color:#1c1c1c;font-size:23px;font-weight:700;margin-left:10px;letter-spacing:.5px}
 .meta .date b{color:#22307a;font-size:20px}
 .row{display:flex;align-items:flex-end;height:41px;font-size:18px;font-weight:600;white-space:nowrap}
+.six .row{height:35px}
+.six .line{height:29px}
 .line{flex:1;min-width:0;height:34px;margin-left:10px;border-bottom:1.5px solid #b5281f;display:flex;align-items:flex-end;padding:0 8px}
 .entry{position:relative;top:.24em;color:#22307a;font-weight:600;line-height:1.5}
 .note .entry{top:0;white-space:nowrap}
@@ -118,11 +121,15 @@ body{font-family:"Receipt",sans-serif;color:#b5281f;background:#eaf1ed;-webkit-p
 .cancelled{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%) rotate(-16deg);border:7px double #c00;color:#c00;font-size:74px;font-weight:800;letter-spacing:6px;line-height:1.25;padding:0 26px;opacity:.72}
 `;
 
+/** The first receipts were issued with this word misspelt. Their saved record is unchanged, but they print correctly. */
+const correctSpelling = (text: string) => text.replace(/क्षीरज[\u200c\u200d]*म्बा/g, "क्षीरजाम्बा");
+
 function page(receipt: PrintableReceipt, images: Record<"left" | "right" | "signature", string | undefined>): Html {
   const { letterhead } = receipt;
   const numbers = letterhead.contactNumbers.split(",").map((n) => n.trim()).filter(Boolean);
   const reference = receipt.referenceNumber;
-  return html`<div class="page"><div class="outer"><div class="inner">
+  const purpose = correctSpelling(letterhead.purposeLine);
+  return html`<div class="page"><div class="outer"><div class="inner${receipt.paymentReceivedBy ? " six" : ""}">
 <div class="head">
   ${image(images.left, "emblem")}
   <div class="titles">
@@ -138,7 +145,8 @@ function page(receipt: PrintableReceipt, images: Record<"left" | "right" | "sign
 <div class="row"><div>निवासी</div><div class="line">${entry(receipt.place, 620)}</div></div>
 <div class="row"><div>अक्षरे रूपया</div><div class="line">${entry(receipt.amountInWords, 590, 20)}</div></div>
 <div class="row"><div>भुगतान विधि</div><div class="line">${entry(PAYMENT_METHODS[receipt.paymentMethod].hindi, 150)}</div><div class="second">संदर्भ सं.</div><div class="line" style="flex:1.6">${entry(reference, 270)}</div></div>
-<div class="purpose" style="font-size:${fit(letterhead.purposeLine, 700, 19)}px">${letterhead.purposeLine}</div>
+${receipt.paymentReceivedBy ? html`<div class="row"><div>भुगतान प्राप्तकर्ता</div><div class="line">${entry(receipt.paymentReceivedBy, 540)}</div></div>` : null}
+<div class="purpose" style="font-size:${fit(purpose, 700, 19)}px">${purpose}</div>
 <div class="foot">
   <div class="money"><div class="coin">₹</div><div class="amount">${formatRupees(receipt.amountPaise)}${receipt.amountPaise % 100 ? "" : "/-"}</div></div>
   <div class="note">${entry(receipt.note, 170, 22)}</div>

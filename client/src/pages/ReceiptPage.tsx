@@ -68,6 +68,7 @@ export function ReceiptPage() {
       PAYMENT_METHODS[data.paymentMethod].english + (data.referenceNumber ? `, ${data.referenceNumber}` : ""),
     ],
   ];
+  if (data.paymentReceivedBy) rows.push(["Payment received by", data.paymentReceivedBy]);
   if (!admin && data.cancelledAt) rows.push(["Cancelled", formatDateTime(data.cancelledAt)]);
   if (admin) {
     rows.push([

@@ -353,6 +353,15 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
             />
           </div>
           <TextField
+            label="Payment received by (optional)"
+            hindi="भुगतान प्राप्तकर्ता"
+            name="paymentReceivedBy"
+            autoComplete="off"
+            maxLength={80}
+            defaultValue={original?.paymentReceivedBy ?? ""}
+            error={errors.paymentReceivedBy}
+          />
+          <TextField
             label="Note (optional)"
               hindi="टिप्पणी"
             name="note"

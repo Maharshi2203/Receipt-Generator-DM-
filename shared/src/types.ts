@@ -63,6 +63,7 @@ export interface ReceiptDto {
   amountInWords: string;
   paymentMethod: PaymentMethod;
   referenceNumber: string | null;
+  paymentReceivedBy: string | null;
   note: string | null;
   organisationName: string;
   issuedAt: string;

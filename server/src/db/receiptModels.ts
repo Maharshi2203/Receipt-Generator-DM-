@@ -57,6 +57,8 @@ export interface Receipt {
   amountInWords: string;
   paymentMethod: PaymentMethod;
   referenceNumber: string | null;
+  /** Missing on receipts issued before this was added. */
+  paymentReceivedBy?: string | null;
   note: string | null;
   letterhead: Letterhead;
   replacesReceiptId: Types.ObjectId | null;
@@ -118,6 +120,7 @@ export const receiptSchema = new Schema<Receipt>(
     amountInWords: { type: String, ...fixed },
     paymentMethod: { type: String, enum: PAYMENT_METHOD_KEYS, ...fixed },
     referenceNumber: fixedOptional,
+    paymentReceivedBy: fixedOptional,
     note: fixedOptional,
     letterhead: { type: new Schema<Letterhead>(letterheadFields, { _id: false }), ...fixed },
     replacesReceiptId: { ...id, immutable: true },

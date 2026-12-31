@@ -52,15 +52,18 @@ describe("numbering", () => {
     }
   });
 
-  it("corrects the spelling on new receipts and leaves issued ones alone", async () => {
+  it("prints the corrected spelling on new receipts and on ones already issued", async () => {
     const team = await freshOrg();
     await saveSettings(team.admin, { purposeLine: "माँ क्षीरजम्बा यज्ञ कार्य" }).expect(200);
     const old = await issue(team.admin);
+    const saved = await database().Receipt.findById(old.id).lean();
     await getConnection().db!.collection<{ _id: string }>("migrations").deleteOne({ _id: "005-ksheerjamba" });
     expect(await migrate()).toEqual(["005-ksheerjamba"]);
     const html = async (id: string) => (await team.admin.get(`/receipts/${id}/html`).expect(200)).text;
     expect(await html((await issue(team.admin)).id)).toContain("माँ क्षीरजाम्बा यज्ञ कार्य");
-    expect(await html(old.id)).toContain("माँ क्षीरजम्बा यज्ञ कार्य");
+    expect(await html(old.id)).toContain("माँ क्षीरजाम्बा यज्ञ कार्य");
+    expect((await database().Settings.findOne().lean())!.purposeLine).toBe("माँ क्षीरजाम्बा यज्ञ कार्य");
+    expect(await database().Receipt.findById(old.id).lean()).toEqual(saved);
   });
 
   it("does not use up a number when a receipt is refused", async () => {
@@ -78,6 +81,17 @@ describe("issuing", () => {
     expect(receipt.amountPaise).toBe(1_71_000_50);
     expect(receipt.amountInWords).toBe("एक लाख इकहत्तर हजार रुपये पचास पैसे मात्र");
     await org.admin.post("/receipts", receiptInput({ amountPaise: 10.5 })).expect(400);
+  });
+
+  it("prints who received the payment, and no empty line without it", async () => {
+    const html = async (id: string) => (await org.admin.get(`/receipts/${id}/html`).expect(200)).text;
+    const named = await issue(org.admin, { paymentReceivedBy: " <b>मोहन</b> " });
+    expect(named.paymentReceivedBy).toBe("<b>मोहन</b>");
+    expect(await html(named.id)).toMatch(/भुगतान प्राप्तकर्ता.*&#60;b&#62;मोहन/);
+    const plain = await issue(org.admin);
+    expect(plain.paymentReceivedBy).toBeNull();
+    expect(await html(plain.id)).not.toContain("भुगतान प्राप्तकर्ता");
+    await org.admin.post("/receipts", receiptInput({ paymentReceivedBy: "x".repeat(81) })).expect(400);
   });
 
   it("a repeated tap returns the same receipt", async () => {

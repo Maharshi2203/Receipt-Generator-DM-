@@ -28,6 +28,7 @@ const receipt: ReceiptDto = {
   amountInWords: "",
   paymentMethod: item.paymentMethod,
   referenceNumber: null,
+  paymentReceivedBy: null,
   note: null,
   organisationName: "Test Samaj",
   issuedAt: "2026-10-21T06:00:00.000Z",

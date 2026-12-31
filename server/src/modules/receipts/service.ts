@@ -138,6 +138,7 @@ const toOwnerDto = (receipt: Receipt): ReceiptDto => ({
   amountInWords: receipt.amountInWords,
   paymentMethod: receipt.paymentMethod,
   referenceNumber: receipt.referenceNumber,
+  paymentReceivedBy: receipt.paymentReceivedBy ?? null,
   note: receipt.note,
   organisationName: receipt.letterhead.name,
   issuedAt: receipt.createdAt.toISOString(),

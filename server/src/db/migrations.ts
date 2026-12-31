@@ -67,7 +67,7 @@ const migrations: Migration[] = [
     },
   },
   {
-    // Corrects the spelling on new receipts. Issued receipts keep the words they were issued with.
+    // Corrects the spelling in Settings. Receipts already issued are corrected when they are printed.
     id: "005-ksheerjamba",
     async up(db) {
       const purposeLine = { $replaceAll: { input: "$purposeLine", find: "क्षीरजम्बा", replacement: "क्षीरजाम्बा" } };

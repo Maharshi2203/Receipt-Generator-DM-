@@ -74,6 +74,7 @@ settingsRoutes.get("/preview", async (_req, res) => {
     amountInWords: amountInWords(amountPaise),
     paymentMethod: "CASH",
     referenceNumber: null,
+    paymentReceivedBy: null,
     note: null,
     letterhead: await loadLetterhead(db),
   });

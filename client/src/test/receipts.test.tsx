@@ -26,6 +26,7 @@ const receipt: ReceiptDto = {
   amountInWords: "",
   paymentMethod: "UPI",
   referenceNumber: "TXN77",
+  paymentReceivedBy: "मोहन शर्मा",
   note: null,
   organisationName: "Test Samaj",
   issuedAt: "2026-10-21T06:00:00.000Z",
@@ -206,6 +207,7 @@ describe("new receipt", () => {
     expect(screen.getByLabelText("Received from")).toHaveValue("सीता देवी");
     expect(screen.getByLabelText("Amount in rupees")).toHaveValue("1,71,000.50");
     expect(screen.getByLabelText("Reference number")).toHaveValue("TXN77");
+    expect(screen.getByLabelText("Payment received by (optional)")).toHaveValue("मोहन शर्मा");
     expect(new FormData(document.querySelector("form")!).get("place")).toBe("सागवाड़ा");
   });
 });
