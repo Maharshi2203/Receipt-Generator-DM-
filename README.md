@@ -100,4 +100,4 @@ See [DEPLOY.md](DEPLOY.md) for hosting, updates, backups and restoring.
 | `npm run restore <file> <new database>` | Fills a new, empty database from a backup |
 | `npm run check:live <address>` | Checks a running site from outside, without changing anything |
 
-In development the server applies migrations when it starts. In production, Render runs them before each new version starts.
+In development the server applies migrations when it starts. In production, Render runs them before each new version starts, and on Vercel the first request does.

@@ -51,7 +51,7 @@ export function SettingsPage() {
       <DetailsForm settings={settings.data} onSaved={saved} />
       <section className="card p-5">
         <h2 className="text-lg font-semibold">Images</h2>
-        <p className="mb-2 text-muted">PNG, JPEG or WebP, up to 8 MB.</p>
+        <p className="mb-2 text-muted">PNG, JPEG or WebP, up to 4 MB.</p>
         <div className="divide-y divide-line">
           <ImageRow kind="left-emblem" label="Left emblem" hint="Square works best. It is shown as a circle." present={images["left-emblem"]} onSaved={saved} />
           <ImageRow kind="right-emblem" label="Right emblem" hint="Square works best. It is shown as a circle." present={images["right-emblem"]} onSaved={saved} />
@@ -172,7 +172,7 @@ function ImageRow({
                 event.target.value = "";
                 if (!file) return;
                 const tooLarge = file.size > MAX_IMAGE_BYTES;
-                setProblem(tooLarge ? "This image is larger than 8 MB. Choose a smaller one." : "");
+                setProblem(tooLarge ? "This image is larger than 4 MB. Choose a smaller one." : "");
                 change.reset();
                 if (!tooLarge) change.mutate(file);
               }}

@@ -11,3 +11,4 @@ coverage/
 reference/
 # Backups hold names, phone numbers and receipts.
 backups/
+.vercel/

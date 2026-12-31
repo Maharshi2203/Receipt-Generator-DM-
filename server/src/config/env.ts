@@ -30,10 +30,14 @@ const schema = z.object({
 });
 
 function load() {
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const vercelUrl = vercelHost && `https://${vercelHost}`;
   const result = schema.safeParse({
     ...process.env,
-    // Render gives the service its address, so it need not be typed in until there is a custom domain.
-    APP_ORIGIN: process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL,
+    // Render and Vercel give the app its address, so it need not be typed in until there is a custom domain.
+    APP_ORIGIN: process.env.APP_ORIGIN || process.env.RENDER_EXTERNAL_URL || vercelUrl,
+    // Vercel replaces any address a visitor claims to have, so its one proxy can be trusted.
+    TRUST_PROXY: process.env.TRUST_PROXY || (process.env.VERCEL ? "1" : undefined),
   });
   if (!result.success) {
     const details = result.error.issues.map((i) => `  ${i.path.join(".")}: ${i.message}`).join("\n");

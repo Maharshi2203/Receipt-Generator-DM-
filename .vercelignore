@@ -1,0 +1,6 @@
+.env
+.data
+reference
+backups
+client/android
+*.apk

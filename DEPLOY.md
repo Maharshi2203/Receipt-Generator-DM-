@@ -1,6 +1,28 @@
 # Put the app online
 
-The app runs on Render, and its data stays in MongoDB Atlas. `render.yaml` holds the Render setup.
+The app can run on Vercel or on Render, and its data stays in MongoDB Atlas. `vercel.json` and `render.yaml` hold the two setups. Use one of them at a time.
+
+# On Vercel
+
+Create the live admin first (step 2 under Render below).
+
+1. Import the GitHub repository at <https://vercel.com/new>. Leave **Root Directory** empty. `vercel.json` sets everything else.
+2. Under **Settings**, then **Environment Variables**, add these for **Production** only:
+
+   | Key | Value |
+   |---|---|
+   | `MONGODB_URI` | the connection string from your `.env` |
+   | `DB_NAME` | `receipts_live` |
+   | `JWT_SECRET` | a long random text, at least 32 characters |
+   | `CSRF_SECRET` | a different long random text |
+
+   Do not import your `.env`: its `APP_ORIGIN` and `NODE_ENV` are for your own computer and stop the app from starting.
+3. Vercel's free plan has no fixed address, so Atlas needs `0.0.0.0/0` under **Network Access**. Any computer can then try to sign in to the database, so use a long random database password.
+4. Redeploy, then run `npm.cmd run check:live https://your-app.vercel.app`.
+
+The first request after a quiet time connects to the database and applies any updates. Images in Settings can be up to 4 MB, because Vercel refuses larger uploads. With your own web address, also set `APP_ORIGIN` to it.
+
+# On Render
 
 **Cost:** `render.yaml` uses Render's free plan, which has 512 MB of memory and a tenth of a processor. The app sleeps after 15 quiet minutes, then takes about a minute to wake. It used 467 MB while making PDFs in a test, so it could run out of memory: the **Free plan test** under **Actions** on GitHub tries it with these limits. If it is too slow or stops, change `plan` to `1c-2g` (2 GB, always on, $25 a month in December 2026).
 

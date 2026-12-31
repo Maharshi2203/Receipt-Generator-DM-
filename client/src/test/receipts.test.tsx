@@ -240,7 +240,7 @@ it("explains an image that is too large without uploading it", async () => {
   renderApp("/settings");
   const file = new File([new Uint8Array(9 * 1024 * 1024)], "big.png", { type: "image/png" });
   await userEvent.upload(await screen.findByLabelText(/for Signature/), file);
-  expect(await screen.findByRole("alert")).toHaveTextContent("larger than 8 MB");
+  expect(await screen.findByRole("alert")).toHaveTextContent("larger than 4 MB");
   expect(calls).not.toContain("PUT /settings/images/signature");
 });
 

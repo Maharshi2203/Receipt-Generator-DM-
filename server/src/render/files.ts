@@ -1,4 +1,4 @@
-import puppeteer, { type Browser } from "puppeteer";
+import puppeteer, { type Browser, type LaunchOptions } from "puppeteer";
 import { RECEIPT_HEIGHT, RECEIPT_WIDTH } from "@receipt/shared";
 import { env } from "../config/env";
 import { AppError } from "../lib/errors";
@@ -11,18 +11,40 @@ const MAX_WAITING = 40;
 
 let launching: Promise<Browser> | undefined;
 
-/** One browser serves every request. It starts on first use, and again if it ever stops. */
-async function getBrowser(): Promise<Browser> {
-  const current = await launching?.catch(() => undefined);
-  if (current?.connected) return current;
-  launching = puppeteer.launch({
+/** Vercel has no room for the usual Chrome, so it gets a small one made for such servers. */
+async function smallChrome(): Promise<LaunchOptions> {
+  const { default: chromium } = await import("@sparticuz/chromium");
+  const unsafe = ["--disable-web-security", "--allow-running-insecure-content"];
+  return {
+    executablePath: await chromium.executablePath(),
+    headless: "shell",
+    args: chromium.args.filter((arg) => !unsafe.includes(arg) && !arg.startsWith("--headless")),
+  };
+}
+
+async function launch(): Promise<Browser> {
+  const small = process.env.VERCEL && !env.CHROME_PATH ? await smallChrome() : undefined;
+  return puppeteer.launch({
     ...(env.CHROME_PATH && { executablePath: env.CHROME_PATH }),
+    ...small,
     // With a pipe, the browser also stops if this process is killed.
     pipe: true,
     timeout: TIMEOUT,
     // A second barrier behind the request filter below: no outside address can be found.
-    args: ["--host-resolver-rules=MAP * ~NOTFOUND", "--disable-extensions", ...(env.CHROME_SANDBOX === "false" ? ["--no-sandbox"] : [])],
+    args: [
+      "--host-resolver-rules=MAP * ~NOTFOUND",
+      "--disable-extensions",
+      ...(env.CHROME_SANDBOX === "false" ? ["--no-sandbox"] : []),
+      ...(small?.args ?? []),
+    ],
   });
+}
+
+/** One browser serves every request. It starts on first use, and again if it ever stops. */
+async function getBrowser(): Promise<Browser> {
+  const current = await launching?.catch(() => undefined);
+  if (current?.connected) return current;
+  launching = launch();
   return launching;
 }
 

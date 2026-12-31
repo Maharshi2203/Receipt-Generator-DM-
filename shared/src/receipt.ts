@@ -30,7 +30,8 @@ export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
 
 export const IMAGE_KINDS = ["left-emblem", "right-emblem", "signature"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
-export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+/** Vercel refuses anything above 4.5 MB. */
+export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 
 /** The receipt page: A5 landscape at 96 pixels per inch. */
 export const RECEIPT_WIDTH = 794;
