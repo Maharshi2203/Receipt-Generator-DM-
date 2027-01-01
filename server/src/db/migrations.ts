@@ -74,6 +74,12 @@ const migrations: Migration[] = [
       await db.collection("settings").updateMany({ purposeLine: /क्षीरजम्बा/ }, [{ $set: { purposeLine } }]);
     },
   },
+  {
+    id: "006-slip-photos",
+    async up(db) {
+      await db.collection("slipPhotos").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+    },
+  },
 ];
 
 /** Applies whatever has not run yet and returns its names. */

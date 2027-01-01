@@ -14,6 +14,7 @@ import { sha256 } from "../../lib/crypto";
 import { AppError, conflict, isDuplicateKey, notFound } from "../../lib/errors";
 import type { SignedInUser } from "../../middleware/authenticate";
 import type { PrintableReceipt } from "../../render/receipt";
+import { photoGone, slipPhotoId } from "./slipPhoto";
 import { loadLetterhead, missingFrom } from "../settings/service";
 
 /** Checks the linked account and works out everything the server decides itself. */
@@ -86,6 +87,11 @@ export async function issueReceipt(admin: SignedInUser, input: z.output<typeof c
         { returnDocument: "after", session, updatePipeline: true },
       ).lean();
       if (!counter) throw new Error("The receipt counter is missing. Run the migrations.");
+      if (content.slipPhotoId) {
+        // From now on the photo belongs to a receipt, so it is kept.
+        const kept = await db.SlipPhoto.updateOne({ _id: content.slipPhotoId }, { $unset: { expiresAt: 1 } }, { session });
+        if (!kept.matchedCount) throw photoGone();
+      }
       const [created] = await db.Receipt.create(
         [
           {
@@ -162,6 +168,7 @@ export async function toReceiptDto(viewer: SignedInUser, receipt: Receipt): Prom
       linkedUser: owner ? { id: String(owner._id), name: owner.name, phone: owner.phone } : null,
       recipientPhone: receipt.recipientPhone,
       paymentReceivedBy: receipt.paymentReceivedBy ?? null,
+      slipPhotoId: slipPhotoId(receipt.slipPhotoId),
       issuedBy: person(receipt.createdBy)?.name ?? "",
       cancelReason: receipt.cancelReason,
       cancelledBy: person(receipt.cancelledBy)?.name ?? null,

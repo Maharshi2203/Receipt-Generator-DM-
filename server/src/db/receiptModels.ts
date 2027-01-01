@@ -35,6 +35,16 @@ export interface Asset {
   data: Buffer;
 }
 
+/** A photo of the payment slip, which only admins see. */
+export interface SlipPhoto {
+  _id: Types.ObjectId;
+  mimeType: string;
+  data: Buffer;
+  createdBy: Types.ObjectId;
+  /** Removed once a receipt uses the photo. Until then MongoDB deletes it at this time. */
+  expiresAt?: Date;
+}
+
 export interface Counter {
   _id: string;
   seq: number;
@@ -59,6 +69,7 @@ export interface Receipt {
   referenceNumber: string | null;
   /** Missing on receipts issued before this was added. */
   paymentReceivedBy?: string | null;
+  slipPhotoId?: Types.ObjectId | null;
   note: string | null;
   letterhead: Letterhead;
   replacesReceiptId: Types.ObjectId | null;
@@ -102,6 +113,16 @@ export const assetSchema = new Schema<Asset>(
   { timestamps: true },
 );
 
+export const slipPhotoSchema = new Schema<SlipPhoto>(
+  {
+    mimeType: { type: String, ...fixed },
+    data: { type: Buffer, ...fixed },
+    createdBy: { type: Schema.Types.ObjectId, ...fixed },
+    expiresAt: { type: Date },
+  },
+  { timestamps: true },
+);
+
 export const counterSchema = new Schema<Counter>({ _id: { type: String, required: true }, seq: { type: Number, required: true } });
 
 export const receiptSchema = new Schema<Receipt>(
@@ -121,6 +142,7 @@ export const receiptSchema = new Schema<Receipt>(
     paymentMethod: { type: String, enum: PAYMENT_METHOD_KEYS, ...fixed },
     referenceNumber: fixedOptional,
     paymentReceivedBy: fixedOptional,
+    slipPhotoId: { ...id, immutable: true },
     note: fixedOptional,
     letterhead: { type: new Schema<Letterhead>(letterheadFields, { _id: false }), ...fixed },
     replacesReceiptId: { ...id, immutable: true },

@@ -34,6 +34,7 @@ const receipt: ReceiptDto = {
     linkedUser: null,
     recipientPhone: null,
     paymentReceivedBy: "मोहन शर्मा",
+    slipPhotoId: null,
     issuedBy: "Asha Patel",
     cancelReason: null,
     cancelledBy: null,

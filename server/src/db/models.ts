@@ -6,10 +6,12 @@ import {
   counterSchema,
   receiptSchema,
   settingsSchema,
+  slipPhotoSchema,
   type Asset,
   type Counter,
   type Receipt,
   type Settings,
+  type SlipPhoto,
 } from "./receiptModels";
 
 export interface User {
@@ -103,6 +105,7 @@ export interface Db {
   Member: Model<Member>;
   Settings: Model<Settings>;
   Asset: Model<Asset>;
+  SlipPhoto: Model<SlipPhoto>;
   Counter: Model<Counter>;
   Receipt: Model<Receipt>;
   transaction<T>(work: (session: ClientSession) => Promise<T>): Promise<T>;
@@ -121,6 +124,7 @@ export function database(): Db {
       Member: connection.model<Member>("Member", memberSchema, "members"),
       Settings: connection.model<Settings>("Settings", settingsSchema, "settings"),
       Asset: connection.model<Asset>("Asset", assetSchema, "assets"),
+      SlipPhoto: connection.model<SlipPhoto>("SlipPhoto", slipPhotoSchema, "slipPhotos"),
       Counter: connection.model<Counter>("Counter", counterSchema, "counters"),
       Receipt: connection.model<Receipt>("Receipt", receiptSchema, "receipts"),
       transaction: (work) => connection.transaction(work) as ReturnType<typeof work>,

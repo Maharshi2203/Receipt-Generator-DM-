@@ -36,6 +36,13 @@
         </provider>
     </application>
 
+    <!-- Without this, Android 11 and newer hide the camera from the app, and it would open the gallery instead. -->
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />

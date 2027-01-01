@@ -72,6 +72,7 @@ export interface ReceiptDto {
     linkedUser: { id: string; name: string; phone: string } | null;
     recipientPhone: string | null;
     paymentReceivedBy: string | null;
+    slipPhotoId: string | null;
     issuedBy: string;
     cancelReason: string | null;
     cancelledBy: string | null;

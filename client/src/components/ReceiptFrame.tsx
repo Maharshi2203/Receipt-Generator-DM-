@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { RECEIPT_HEIGHT, RECEIPT_WIDTH } from "@receipt/shared";
+import { useBlobUrl } from "../lib/hooks";
 import { textScale, undoTextScale } from "../lib/textScale";
 import { Icon } from "./Icon";
 import { Button } from "./ui";
@@ -37,17 +38,6 @@ function Drawing({ html, title }: Props) {
       />
     </div>
   );
-}
-
-function useBlobUrl(blob: Blob | undefined): string | undefined {
-  const [url, setUrl] = useState<string>();
-  useEffect(() => {
-    if (!blob) return setUrl(undefined);
-    const next = URL.createObjectURL(blob);
-    setUrl(next);
-    return () => URL.revokeObjectURL(next);
-  }, [blob]);
-  return url;
 }
 
 const Picture = ({ url, title }: { url: string; title: string }) => (

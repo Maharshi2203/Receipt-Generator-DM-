@@ -29,6 +29,7 @@ const receiptFields = z.object({
   paymentMethod: z.enum(PAYMENT_METHOD_KEYS, "Choose a payment method"),
   referenceNumber: optional(line(40)),
   paymentReceivedBy: optional(line(80)),
+  slipPhotoId: optional(objectIdSchema),
   note: optional(line(40)),
   replacesReceiptId: optional(objectIdSchema),
 });

@@ -25,6 +25,7 @@ import { BackLink } from "../components/BackLink";
 import { Icon } from "../components/Icon";
 import { MemberNameField } from "../components/MemberNameField";
 import { ReceiptFrame } from "../components/ReceiptFrame";
+import { SlipPhotoField } from "../components/SlipPhoto";
 import { UserPicker, type PickedUser } from "../components/UserPicker";
 import {
   Both,
@@ -85,6 +86,8 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
   const [cityChanges, setCityChanges] = useState(0);
   const [member, setMember] = useState<MemberDto | null>(null);
   const [method, setMethod] = useState<PaymentMethod>(original?.paymentMethod ?? "CASH");
+  const [slipPhotoId, setSlipPhotoId] = useState(original?.admin?.slipPhotoId ?? null);
+  const [savingPhoto, setSavingPhoto] = useState(false);
   const [needsPerson, setNeedsPerson] = useState(false);
   const [preview, setPreview] = useState<{ content: ReceiptContent; html: string }>();
 
@@ -352,6 +355,8 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
               error={errors.referenceNumber}
             />
           </div>
+          <SlipPhotoField value={slipPhotoId} error={errors.slipPhotoId} onChange={setSlipPhotoId} onBusy={setSavingPhoto} />
+          <input type="hidden" name="slipPhotoId" value={slipPhotoId ?? ""} />
           <TextField
             label="Payment received by (optional)"
             hindi="भुगतान प्राप्तकर्ता"
@@ -375,7 +380,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
 
         <FormError error={form.error} />
         <div className="sm:text-right">
-          <Button type="submit" busy={form.busy} className="w-full sm:w-auto">
+          <Button type="submit" busy={form.busy} disabled={savingPhoto} className="w-full sm:w-auto">
             <Both english="Preview receipt" hindi="रसीद देखें" />
           </Button>
         </div>

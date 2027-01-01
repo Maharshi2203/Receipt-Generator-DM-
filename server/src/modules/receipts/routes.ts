@@ -1,6 +1,7 @@
-import { Router, type Request } from "express";
+import express, { Router, type Request } from "express";
 import type { QueryFilter } from "mongoose";
 import {
+  MAX_IMAGE_BYTES,
   NO_CITY,
   cancelReceiptSchema,
   cityReportSchema,
@@ -25,6 +26,7 @@ import { MIME_TYPES, renderFile } from "../../render/files";
 import { renderCityReport } from "../../render/cityReport";
 import { renderReceipt, sendReceiptHtml } from "../../render/receipt";
 import { loadLetterhead } from "../settings/service";
+import { saveSlipPhoto } from "./slipPhoto";
 import { issueReceipt, previewContent, toListItem, toPrintable, toReceiptDto } from "./service";
 
 /** Admins can open any receipt. Users only their own, and anything else looks like it does not exist. */
@@ -135,6 +137,21 @@ receiptRoutes.get("/mine", async (req, res) => {
   ]);
   const body: Page<ReceiptListItem> = { items: receipts.map(toListItem), total, page, pageSize };
   res.json(body);
+});
+
+receiptRoutes.post(
+  "/slip-photos",
+  requireAdmin,
+  express.raw({ type: ["image/png", "image/jpeg", "image/webp"], limit: MAX_IMAGE_BYTES }),
+  async (req, res) => {
+    res.status(201).json({ id: await saveSlipPhoto(req.body, currentUser(req).id) });
+  },
+);
+
+receiptRoutes.get("/slip-photos/:id", requireAdmin, async (req, res) => {
+  const photo = await database().SlipPhoto.findById(idParam(req.params.id));
+  if (!photo) throw notFound();
+  res.type(photo.mimeType).send(photo.data);
 });
 
 receiptRoutes.post("/preview", requireAdmin, async (req, res) => {

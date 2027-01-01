@@ -12,6 +12,18 @@ export function useDebounced<T>(value: T, delay = 300): T {
   return settled;
 }
 
+/** An address for showing a picture held in memory. */
+export function useBlobUrl(blob: Blob | undefined): string | undefined {
+  const [url, setUrl] = useState<string>();
+  useEffect(() => {
+    if (!blob) return setUrl(undefined);
+    const next = URL.createObjectURL(blob);
+    setUrl(next);
+    return () => URL.revokeObjectURL(next);
+  }, [blob]);
+  return url;
+}
+
 /** Brings the first problem into view, which matters on long forms and small screens. */
 export function useFocusOnError(active: unknown) {
   const ref = useRef<HTMLFormElement>(null);

@@ -7,6 +7,7 @@ import { useSignedIn } from "../auth/session";
 import { BackLink } from "../components/BackLink";
 import { ReceiptFiles, useReceiptFile } from "../components/ReceiptFiles";
 import { ReceiptFrame } from "../components/ReceiptFrame";
+import { SlipPhotoView } from "../components/SlipPhoto";
 import { UserPicker, type PickedUser } from "../components/UserPicker";
 import {
   Button,
@@ -71,6 +72,7 @@ export function ReceiptPage() {
   if (!admin && data.cancelledAt) rows.push(["Cancelled", formatDateTime(data.cancelledAt)]);
   if (admin) {
     rows.push(["Payment received by", admin.paymentReceivedBy ?? "Not entered"]);
+    rows.push(["Slip photo", admin.slipPhotoId ? <SlipPhotoView id={admin.slipPhotoId} /> : "Not added"]);
     rows.push([
       "Account",
       admin.linkedUser ? `${admin.linkedUser.name}, ${formatPhone(admin.linkedUser.phone)}` : "One-time recipient",
