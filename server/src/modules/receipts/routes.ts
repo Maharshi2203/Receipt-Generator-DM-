@@ -15,6 +15,7 @@ import {
   type ReceiptListItem,
   type ReceiptListPage,
   type ReceiptStatus,
+  type Receiver,
 } from "@receipt/shared";
 import { database } from "../../db/models";
 import type { Receipt } from "../../db/receiptModels";
@@ -45,13 +46,22 @@ receiptRoutes.use(authenticate);
 /** The same place can be stored in two spellings that look identical, so places are compared in one form. */
 const samePlace = (text: string) => text.trim().normalize("NFC");
 
-async function listFilter({ search, status, city }: { search?: string | undefined; status?: ReceiptStatus | undefined; city?: string | undefined }) {
+interface Filters {
+  search?: string | undefined;
+  status?: ReceiptStatus | undefined;
+  city?: string | undefined;
+  receivedBy?: Receiver | undefined;
+}
+
+async function listFilter({ search, status, city, receivedBy }: Filters) {
   const filter: QueryFilter<Receipt> = { ...(status && { status }) };
   if (city === NO_CITY) filter.place = null;
   else if (city) {
     const places = await database().Receipt.distinct("place");
     filter.place = { $in: places.filter((place) => place !== null && samePlace(place) === samePlace(city)) };
   }
+  // Some old records have a remark in brackets after the name.
+  if (receivedBy) filter.paymentReceivedBy = { $regex: `^${escapeRegex(receivedBy)}( \\(|$)` };
   if (search) {
     const number = /^#?0*(\d{1,9})$/.exec(search)?.[1];
     if (search.startsWith("#") && number) {
@@ -108,8 +118,8 @@ const MOST_ROWS = 1500;
 
 receiptRoutes.get("/city-report/pdf", requireAdmin, async (req, res) => {
   const db = database();
-  const { city, status, search } = parse(cityReportSchema, req.query);
-  const filter = await listFilter({ city, status, search });
+  const filters = parse(cityReportSchema, req.query);
+  const filter = await listFilter(filters);
   const [receipts, paise, letterhead] = await Promise.all([
     db.Receipt.find(filter).sort({ sequence: -1 }).limit(MOST_ROWS + 1).lean(),
     issuedPaise(filter),
@@ -118,7 +128,7 @@ receiptRoutes.get("/city-report/pdf", requireAdmin, async (req, res) => {
   if (receipts.length > MOST_ROWS) {
     throw new AppError(400, "TOO_MANY", `This table has more than ${MOST_ROWS} receipts. Search or choose a status to make it shorter.`);
   }
-  const page = renderCityReport({ organisationName: letterhead.name, city, status, search, receipts, issuedPaise: paise });
+  const page = renderCityReport({ ...filters, organisationName: letterhead.name, receipts, issuedPaise: paise });
   res.attachment("receipts.pdf").type(MIME_TYPES.pdf).send(await renderFile(page, "pdf"));
 });
 

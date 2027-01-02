@@ -32,6 +32,12 @@ export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
 
 export const IMAGE_KINDS = ["left-emblem", "right-emblem", "signature"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
+/** The people who collect payments. Some old records have a remark in brackets after the name. */
+export const RECEIVERS = ["कौशिकभाई", "प्रशांतभाई", "दीपकभाई"] as const;
+export type Receiver = (typeof RECEIVERS)[number];
+export const findReceiver = (text: string | null | undefined) =>
+  RECEIVERS.find((name) => text === name || text?.startsWith(`${name} (`));
+
 /** Stands for receipts without a place in the city filter. */
 export const NO_CITY = "-";
 

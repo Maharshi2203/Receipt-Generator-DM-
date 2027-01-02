@@ -50,6 +50,7 @@ it("opens the camera and sends the photo with the receipt", async () => {
   expect(await screen.findByRole("img", { name: "Payment slip" })).toBeInTheDocument();
   await userEvent.type(screen.getByLabelText("Received from"), "राम शर्मा");
   await userEvent.type(screen.getByLabelText("Amount in rupees"), "500");
+  await userEvent.selectOptions(screen.getByLabelText("Payment received by"), "कौशिकभाई");
   await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
   await vi.waitFor(() => expect(sent[0]).toMatchObject({ slipPhotoId: ID }));
 });

@@ -9,28 +9,30 @@ import { Button, FormError, Pager, Spinner, StatusBadge } from "./ui";
 
 const cell = "px-3 py-2.5 text-left align-top whitespace-nowrap";
 
-/** One city's receipts as a table, which scrolls sideways by itself on phones, and the same table as a PDF. */
+/** The receipts of a city, a receiver or both as a table, which scrolls sideways by itself on phones, and the same table as a PDF. */
 export function CityTable({
   city,
+  receivedBy,
   params,
   data,
   onPage,
 }: {
   city: string;
+  receivedBy: string;
   params: string;
   data: ReceiptListPage;
   onPage: (page: number) => void;
 }) {
   const { user: me } = useSignedIn();
   const [notice, setNotice] = useState("");
-  const name = city === NO_CITY ? "No city / शहर नहीं" : city;
+  const name = [city === NO_CITY ? "No city / शहर नहीं" : city, receivedBy && `Received by ${receivedBy}`].filter(Boolean).join(" · ");
   // Prepared before the tap, because phones can block a file that arrives seconds after it.
   const pdf = useQuery({
     queryKey: ["receipts", me.id, "city-pdf", params, data.total, data.issuedPaise],
     queryFn: async () => {
       const blob = await api.blob(`/receipts/city-report/pdf?${params}`);
-      const fileCity = city === NO_CITY ? "no-city" : city.replace(/[\\/:*?"<>|\s]+/g, "-");
-      return new File([blob], `receipts-${fileCity}.pdf`, { type: "application/pdf" });
+      const choice = [city === NO_CITY ? "no-city" : city, receivedBy].filter(Boolean).join("-");
+      return new File([blob], `receipts-${choice.replace(/[\\/:*?"<>|\s]+/g, "-")}.pdf`, { type: "application/pdf" });
     },
     staleTime: Infinity,
   });
@@ -50,7 +52,7 @@ export function CityTable({
   };
 
   return (
-    <section aria-label={`Receipts from ${name}`}>
+    <section aria-label={`Receipts: ${name}`}>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg leading-relaxed font-semibold break-words">{name}</h2>

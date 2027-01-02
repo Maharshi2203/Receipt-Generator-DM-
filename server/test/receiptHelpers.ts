@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import sharp from "sharp";
-import { CSRF_HEADER, todayInIndia, type ReceiptDto } from "@receipt/shared";
+import { CSRF_HEADER, RECEIVERS, todayInIndia, type ReceiptDto } from "@receipt/shared";
 import type { Browser } from "./helpers";
 
 /** Dark ink on off-white paper, like a photographed signature. */
@@ -35,6 +35,7 @@ export const receiptInput = (change: object = {}) => ({
   receivedFrom: "राम शर्मा",
   amountPaise: 1_71_000_00,
   paymentMethod: "CASH",
+  paymentReceivedBy: RECEIVERS[0],
   idempotencyKey: randomUUID(),
   ...change,
 });

@@ -37,7 +37,7 @@ assert.ok((await (await call("GET", "/settings")).json()).missing.length, "this 
 await call("PUT", "/settings", { invocation: "", name: "नमूना समाज", contactNumbers: "", purposeLine: "प्रयोजनार्थ सधन्यवाद प्राप्त हुए।" });
 await call("PUT", "/settings/images/signature", readFileSync(new URL("../../client/public/icon-192.png", import.meta.url)), "image/png");
 const receipt = await (
-  await call("POST", "/receipts", { date: "2026-01-01", title: "SHRIMAN", receivedFrom: "राम शर्मा", amountPaise: 17100000, paymentMethod: "CASH", idempotencyKey: randomUUID() })
+  await call("POST", "/receipts", { date: "2026-01-01", title: "SHRIMAN", receivedFrom: "राम शर्मा", amountPaise: 17100000, paymentMethod: "CASH", paymentReceivedBy: "कौशिकभाई", idempotencyKey: randomUUID() })
 ).json();
 assert.equal(receipt.number, "#0166");
 for (const [format, start] of [["png", "\x89PNG"], ["pdf", "%PDF"]]) {

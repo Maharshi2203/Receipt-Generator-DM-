@@ -5,10 +5,12 @@ import {
   NO_CITY,
   PAYMENT_METHODS,
   PAYMENT_METHOD_KEYS,
+  RECEIVERS,
   RELATIONS,
   RELATION_KEYS,
   TITLES,
   TITLE_KEYS,
+  findReceiver,
   formatRupees,
   receiptFormSchema,
   todayInIndia,
@@ -357,15 +359,18 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
           </div>
           <SlipPhotoField value={slipPhotoId} error={errors.slipPhotoId} onChange={setSlipPhotoId} onBusy={setSavingPhoto} />
           <input type="hidden" name="slipPhotoId" value={slipPhotoId ?? ""} />
-          <TextField
-            label="Payment received by (optional)"
+          <SelectField
+            label="Payment received by"
             hindi="भुगतान प्राप्तकर्ता"
             name="paymentReceivedBy"
-            autoComplete="off"
-            maxLength={80}
-            defaultValue={original?.admin?.paymentReceivedBy ?? ""}
+            defaultValue={findReceiver(original?.admin?.paymentReceivedBy) ?? ""}
             error={errors.paymentReceivedBy}
-          />
+          >
+            <option value="">Choose / चुनें</option>
+            {RECEIVERS.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </SelectField>
           <TextField
             label="Note (optional)"
               hindi="टिप्पणी"

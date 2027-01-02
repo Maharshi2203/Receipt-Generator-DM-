@@ -3,6 +3,7 @@ import { MAX_PAISE, parseRupees } from "../money";
 import {
   PAYMENT_METHOD_KEYS,
   RECEIPT_STATUSES,
+  RECEIVERS,
   RELATION_KEYS,
   TITLE_KEYS,
   todayInIndia,
@@ -28,7 +29,7 @@ const receiptFields = z.object({
   place: optional(line(80)),
   paymentMethod: z.enum(PAYMENT_METHOD_KEYS, "Choose a payment method"),
   referenceNumber: optional(line(40)),
-  paymentReceivedBy: optional(line(80)),
+  paymentReceivedBy: z.enum(RECEIVERS, "Choose who received the payment"),
   slipPhotoId: optional(objectIdSchema),
   note: optional(line(40)),
   replacesReceiptId: optional(objectIdSchema),
@@ -84,9 +85,13 @@ export const linkReceiptSchema = z.object({ userId: objectIdSchema });
 const receiptFilters = {
   search: z.string().trim().max(100).optional(),
   status: z.enum(RECEIPT_STATUSES).optional(),
+  city: z.string().trim().max(80).optional(),
+  receivedBy: z.enum(RECEIVERS).optional(),
 };
-export const listReceiptsSchema = z.object({ ...receiptFilters, city: z.string().trim().max(80).optional(), ...pageQuery });
-export const cityReportSchema = z.object({ ...receiptFilters, city: z.string().trim().min(1, "Choose a city").max(80) });
+export const listReceiptsSchema = z.object({ ...receiptFilters, ...pageQuery });
+export const cityReportSchema = z
+  .object(receiptFilters)
+  .refine((value) => value.city || value.receivedBy, "Choose a city or who received the payment");
 
 export const myReceiptsSchema = z.object(pageQuery);
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import type { ReceiptDto } from "@receipt/shared";
+import { RECEIVERS, type ReceiptDto } from "@receipt/shared";
 import { env } from "../src/config/env";
 import { getConnection } from "../src/db/connection";
 import { migrate } from "../src/db/migrations";
@@ -85,16 +85,17 @@ describe("issuing", () => {
 
   it("shows who received the payment to admins only, never on the receipt or to its owner", async () => {
     const owner = await member(org.admin);
-    const receipt = await issue(org.admin, { userId: owner.id, paymentReceivedBy: " मोहन लाल " });
-    expect(receipt.admin?.paymentReceivedBy).toBe("मोहन लाल");
-    expect((await org.admin.get("/receipts").expect(200)).text).not.toContain("मोहन");
+    const receipt = await issue(org.admin, { userId: owner.id, paymentReceivedBy: RECEIVERS[1] });
+    expect(receipt.admin?.paymentReceivedBy).toBe(RECEIVERS[1]);
+    expect((await org.admin.get("/receipts").expect(200)).text).not.toContain(RECEIVERS[1]);
     for (const path of ["/receipts/mine", `/receipts/${receipt.id}`, `/receipts/${receipt.id}/html`]) {
       const { text } = await owner.client.get(path).expect(200);
-      expect(text).not.toMatch(/मोहन|paymentReceivedBy/);
+      expect(text).not.toMatch(new RegExp(`${RECEIVERS[1]}|paymentReceivedBy`));
     }
-    expect((await org.admin.get(`/receipts/${receipt.id}/html`)).text).not.toMatch(/मोहन|भुगतान प्राप्तकर्ता/);
-    expect((await issue(org.admin)).admin?.paymentReceivedBy).toBeNull();
-    await org.admin.post("/receipts", receiptInput({ paymentReceivedBy: "x".repeat(81) })).expect(400);
+    expect((await org.admin.get(`/receipts/${receipt.id}/html`)).text).not.toMatch(new RegExp(`${RECEIVERS[1]}|भुगतान प्राप्तकर्ता`));
+    for (const wrong of [undefined, null, "", "Someone else"]) {
+      await org.admin.post("/receipts", receiptInput({ paymentReceivedBy: wrong })).expect(400);
+    }
   });
 
   it("a repeated tap returns the same receipt", async () => {

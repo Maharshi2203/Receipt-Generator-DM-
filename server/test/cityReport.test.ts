@@ -1,6 +1,6 @@
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { afterAll, beforeAll, expect, it } from "vitest";
-import type { ReceiptListPage } from "@receipt/shared";
+import { RECEIVERS, type ReceiptListPage } from "@receipt/shared";
 import { closeBrowser } from "../src/render/files";
 import { renderCityReport } from "../src/render/cityReport";
 import { member, organisation } from "./helpers";
@@ -11,7 +11,7 @@ let org: Awaited<ReturnType<typeof organisation>>;
 beforeAll(async () => {
   org = await organisation();
   await setUpReceipts(org.admin);
-  await issue(org.admin, { receivedFrom: "Asha One", place: "सागवाड़ा", amountPaise: 500_00, paymentReceivedBy: "Hidden Person" });
+  await issue(org.admin, { receivedFrom: "Asha One", place: "सागवाड़ा", amountPaise: 500_00, paymentReceivedBy: RECEIVERS[2] });
   // The same city, stored with the single-letter form of "ड़".
   await issue(org.admin, { receivedFrom: "Ravi Two", place: "सागवाड़ा".replace("\u0921\u093C", "\u095C"), amountPaise: 1_000_50 });
   const cancelled = await issue(org.admin, { receivedFrom: "Bina Three", place: "सागवाड़ा", amountPaise: 9_000_00 });
@@ -34,6 +34,9 @@ it("lists one city's receipts and totals them without cancelled ones", async () 
   expect(await list({ city: "सागवाड़ा", status: "CANCELLED" })).toEqual({ names: ["Bina Three"], total: 1, issuedPaise: 0 });
   expect(await list({ city: "-" })).toMatchObject({ names: ["No Place"] });
   expect(await list({ city: ".*" })).toEqual({ names: [], total: 0, issuedPaise: 0 });
+  expect(await list({ receivedBy: RECEIVERS[2] })).toMatchObject({ names: ["Asha One"], issuedPaise: 500_00 });
+  expect((await list({ receivedBy: RECEIVERS[0], city: "सागवाड़ा" })).names).toEqual(["Bina Three", "Ravi Two"]);
+  await org.admin.get(url("/receipts", { receivedBy: "someone" })).expect(400);
   const cities = (await org.admin.get("/receipts/cities").expect(200)).body as string[];
   expect(cities).toHaveLength(2);
 });
@@ -46,7 +49,7 @@ it("makes the same table as an A4 PDF, for admins only", async () => {
   expect(page.view.map(Math.round)).toEqual([0, 0, 595, 842]);
   const text = (await page.getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" ");
   for (const shown of ["Asha One", "Ravi Two", "Bina Three", "1,500.50"]) expect(text).toContain(shown);
-  for (const hidden of ["Other City", "No Place", "Hidden Person"]) expect(text).not.toContain(hidden);
+  for (const hidden of ["Other City", "No Place", RECEIVERS[2]]) expect(text).not.toContain(hidden);
   await org.admin.get("/receipts/city-report/pdf").expect(400);
   const user = await member(org.admin);
   await user.client.get(path).expect(403);

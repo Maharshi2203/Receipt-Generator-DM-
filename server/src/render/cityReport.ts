@@ -7,17 +7,18 @@ const STATUS = { ISSUED: "Issued / जारी", CANCELLED: "Cancelled / रद
 
 export interface CityReport {
   organisationName: string;
-  city: string;
-  status: ReceiptStatus | undefined;
-  search: string | undefined;
+  city?: string | undefined;
+  receivedBy?: string | undefined;
+  status?: ReceiptStatus | undefined;
+  search?: string | undefined;
   receipts: Receipt[];
   issuedPaise: number;
 }
 
-/** The city table as an A4 page, with the headings repeated on every sheet. */
-export function renderCityReport({ organisationName, city, status, search, receipts, issuedPaise }: CityReport): string {
+/** The table for a city or a receiver as an A4 page, with the headings repeated on every sheet. */
+export function renderCityReport({ organisationName, city, receivedBy, status, search, receipts, issuedPaise }: CityReport): string {
   const body = html`<header><h1>${organisationName}</h1>
-<h2>City / शहर: ${city === NO_CITY ? "No city / शहर नहीं" : city}</h2>
+${city ? html`<h2>City / शहर: ${city === NO_CITY ? "No city / शहर नहीं" : city}</h2>` : null}${receivedBy ? html`<h2>Payment received by / भुगतान प्राप्तकर्ता: ${receivedBy}</h2>` : null}
 <p>${receipts.length} ${receipts.length === 1 ? "receipt" : "receipts"}${status ? ` · ${STATUS[status]}` : ""}${search ? ` · Search: ${search}` : ""} · ${formatReceiptDate(todayInIndia())}</p></header>
 <table><thead><tr><th>Number<br>संख्या</th><th>Date<br>दिनांक</th><th>Received from<br>किनसे प्राप्त</th><th>Payment<br>भुगतान</th><th>Status<br>स्थिति</th><th class="r">Amount<br>राशि</th></tr></thead>
 <tbody>${receipts.map(

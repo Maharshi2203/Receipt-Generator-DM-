@@ -1,7 +1,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router";
-import { NO_CITY, type ReceiptListPage } from "@receipt/shared";
+import { NO_CITY, RECEIVERS, type ReceiptListPage } from "@receipt/shared";
 import { api, query } from "../api/client";
 import { useSignedIn } from "../auth/session";
 import { CityTable } from "../components/CityTable";
@@ -20,7 +20,7 @@ import {
 } from "../components/ui";
 import { useDebounced } from "../lib/hooks";
 
-const NO_FILTERS = { search: "", status: "", city: "" };
+const NO_FILTERS = { search: "", status: "", city: "", receivedBy: "" };
 
 export function ReceiptsPage() {
   const { user: me } = useSignedIn();
@@ -40,6 +40,7 @@ export function ReceiptsPage() {
   };
   const { search: _search, ...others } = filters;
   const active = Object.values(others).filter(Boolean).length;
+  const asTable = Boolean(filters.city || filters.receivedBy);
   const filtered = active > 0 || Boolean(search);
 
   return (
@@ -69,7 +70,7 @@ export function ReceiptsPage() {
             </span>
             <Icon name="down" className="ml-auto size-5 text-brand transition-transform group-open:rotate-180 motion-reduce:transition-none sm:ml-1" />
           </summary>
-          <div className="grid gap-4 pt-4 sm:grid-cols-2 md:grid-cols-3">
+          <div className="grid items-end gap-4 pt-4 sm:grid-cols-2 xl:grid-cols-4">
             <SelectField label="Status" hindi="स्थिति" value={filters.status} onChange={set("status")}>
               <option value="">All / सभी</option>
               <option value="ISSUED">Issued / जारी</option>
@@ -83,6 +84,12 @@ export function ReceiptsPage() {
                 </option>
               ))}
               <option value={NO_CITY}>No city / शहर नहीं</option>
+            </SelectField>
+            <SelectField label="Payment received by" hindi="भुगतान प्राप्तकर्ता" value={filters.receivedBy} onChange={set("receivedBy")}>
+              <option value="">All / सभी</option>
+              {RECEIVERS.map((name) => (
+                <option key={name}>{name}</option>
+              ))}
             </SelectField>
             <Button
               variant="secondary"
@@ -99,8 +106,8 @@ export function ReceiptsPage() {
         </details>
       </div>
 
-      {/* The last city's rows and total must never show under the next city's name. */}
-      {receipts.isPending || (filters.city && receipts.isPlaceholderData) ? (
+      {/* The last choice's rows and total must never show under the next one's name. */}
+      {receipts.isPending || (asTable && receipts.isPlaceholderData) ? (
         <Loading label="Loading receipts" />
       ) : receipts.isError ? (
         <ErrorState error={receipts.error} onRetry={() => void receipts.refetch()} />
@@ -112,10 +119,11 @@ export function ReceiptsPage() {
             Check your <Link className="font-medium text-brand underline" to="/settings">Settings</Link>, then issue the first one.
           </EmptyState>
         )
-      ) : filters.city ? (
+      ) : asTable ? (
         <CityTable
-          key={filters.city}
+          key={`${filters.city}|${filters.receivedBy}`}
           city={filters.city}
+          receivedBy={filters.receivedBy}
           params={query({ ...filters, search })}
           data={receipts.data}
           onPage={setPage}

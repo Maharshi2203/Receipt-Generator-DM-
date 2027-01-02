@@ -13,6 +13,7 @@ const form = {
   place: "",
   amount: "1,71,000",
   paymentMethod: "CASH",
+  paymentReceivedBy: "कौशिकभाई",
   referenceNumber: "",
   note: "",
   replacesReceiptId: "",
@@ -29,6 +30,7 @@ describe("receipt form", () => {
 
   it("needs a reference number for everything except cash", () => {
     expect(problems({})).toEqual([]);
+    expect(problems({ paymentReceivedBy: "" })).toEqual(["paymentReceivedBy"]);
     for (const paymentMethod of ["UPI", "CARD", "BANK_TRANSFER", "CHEQUE"]) {
       expect(problems({ paymentMethod })).toEqual(["referenceNumber"]);
       expect(problems({ paymentMethod, referenceNumber: "123456" })).toEqual([]);

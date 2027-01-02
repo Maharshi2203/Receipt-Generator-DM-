@@ -1,12 +1,12 @@
 import { beforeAll, expect, it } from "vitest";
-import type { ReceiptDto, ReceiptListPage } from "@receipt/shared";
+import { RECEIVERS, type ReceiptDto, type ReceiptListPage } from "@receipt/shared";
 import { env } from "../src/config/env";
 import { addPastReceipts, parsePastReceipts } from "../src/db/pastReceipts";
 import { organisation } from "./helpers";
 import { issue, setUpReceipts } from "./receiptHelpers";
 
 const heading = "\uFEFFReceipt,Date,Name,City,Amount,Method,Received by,Note\r\n";
-const list = `${heading}1,2026-08-04,श्री मोहन गुप्ता,नगर एक,5555,ONLINE,रवि (pct),\r\n2,2026-08-05,श्रीमति गीता वर्मा,नगर दो,1100,CASH,रवि,मुख्य यजमान\r\n3,2026-08-06,गुप्त दान,,500,ONLINE,,\r\n`;
+const list = `${heading}1,2026-08-04,श्री मोहन गुप्ता,नगर एक,5555,ONLINE,${RECEIVERS[0]} (pct),\r\n2,2026-08-05,श्रीमति गीता वर्मा,नगर दो,1100,CASH,रवि,मुख्य यजमान\r\n3,2026-08-06,गुप्त दान,,500,ONLINE,,\r\n`;
 
 let org: Awaited<ReturnType<typeof organisation>>;
 beforeAll(async () => {
@@ -40,13 +40,16 @@ it("adds past receipts once, with their own numbers, and leaves new numbering al
   const open = async (index: number) => (await org.admin.get(`/receipts/${items[index]!.id}`).expect(200)).body as ReceiptDto;
   expect(await open(4)).toMatchObject({
     date: "2026-08-04", title: "SHRIMAN", receivedFrom: "मोहन गुप्ता", place: "नगर एक", amountPaise: 5555_00, paymentMethod: "ONLINE",
-    referenceNumber: null, admin: { paymentReceivedBy: "रवि (pct)", pastRecord: true },
+    referenceNumber: null, admin: { paymentReceivedBy: `${RECEIVERS[0]} (pct)`, pastRecord: true },
   });
   expect(await open(2)).toMatchObject({ title: null, receivedFrom: "गुप्त दान", place: null });
   const page = (await org.admin.get(`/receipts/${items[2]!.id}/html`).expect(200)).text;
   expect(page).toContain("ऑनलाइन");
   expect(page).not.toMatch(/श्रीमान्|श्रीमती|>null</);
-  expect((await org.admin.get(`/receipts/${items[4]!.id}/html`)).text).not.toContain("रवि");
+  expect((await org.admin.get(`/receipts/${items[4]!.id}/html`)).text).not.toContain(RECEIVERS[0]);
+  // The remark after the name does not hide the receipt from the filter.
+  const found = await org.admin.get(`/receipts?${new URLSearchParams({ receivedBy: RECEIVERS[0], city: "नगर एक" })}`).expect(200);
+  expect((found.body as ReceiptListPage).items.map((item) => item.number)).toEqual(["#0001"]);
 });
 
 it("adds nothing when a number belongs to another receipt", async () => {

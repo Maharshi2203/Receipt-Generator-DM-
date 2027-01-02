@@ -1,7 +1,7 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { todayInIndia, type MemberDto, type ReceiptDto, type SettingsDto } from "@receipt/shared";
+import { RECEIVERS, todayInIndia, type MemberDto, type ReceiptDto, type SettingsDto } from "@receipt/shared";
 import { failure, mockApi, signedIn, renderApp, type Handler } from "./render";
 
 const settings: SettingsDto = {
@@ -33,7 +33,7 @@ const receipt: ReceiptDto = {
   admin: {
     linkedUser: null,
     recipientPhone: null,
-    paymentReceivedBy: "मोहन शर्मा",
+    paymentReceivedBy: `${RECEIVERS[1]} (pct)`,
     slipPhotoId: null,
     issuedBy: "Asha Patel",
     pastRecord: false,
@@ -43,6 +43,7 @@ const receipt: ReceiptDto = {
     replacedBy: null,
   },
 };
+const chooseReceiver = () => userEvent.selectOptions(screen.getByLabelText("Payment received by"), RECEIVERS[2]);
 const html = (text: string): ReturnType<Handler> => ({ body: `<p>${text}</p>` });
 const base: Record<string, Handler> = {
   "GET /auth/me": () => ({ body: signedIn("ADMIN") }),
@@ -73,6 +74,10 @@ describe("new receipt", () => {
     await userEvent.type(screen.getByLabelText("Received from"), "राम शर्मा");
     await userEvent.type(screen.getByLabelText("Amount in rupees"), "1,71,000.50");
     await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
+    expect(screen.getByText("Choose who received the payment")).toBeInTheDocument();
+    expect(calls).not.toContain("POST /receipts/preview");
+    await chooseReceiver();
+    await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
     const frame = await screen.findByTitle("Receipt preview");
     expect(frame).toHaveAttribute("sandbox", "");
     expect(calls).not.toContain("POST /receipts");
@@ -81,7 +86,7 @@ describe("new receipt", () => {
     fail = false;
     await userEvent.click(screen.getByRole("button", { name: /^Issue receipt/ }));
     expect(await screen.findByRole("heading", { name: "Receipt #0007" })).toBeInTheDocument();
-    expect(sent[0]).toMatchObject({ receivedFrom: "राम शर्मा", amountPaise: 1_71_000_50, date: todayInIndia(), userId: null });
+    expect(sent[0]).toMatchObject({ receivedFrom: "राम शर्मा", amountPaise: 1_71_000_50, date: todayInIndia(), userId: null, paymentReceivedBy: RECEIVERS[2] });
     expect(sent[1]).toEqual(sent[0]);
   });
 
@@ -107,6 +112,7 @@ describe("new receipt", () => {
       await userEvent.click(screen.getByRole("option", { name: "गीता वर्मा" }));
       expect(names()).toEqual([]);
       await userEvent.type(screen.getByLabelText("Amount in rupees"), "100");
+      await chooseReceiver();
       await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
       await screen.findByTitle("Receipt preview");
       expect(sent).toMatchObject({ receivedFrom: "गीता वर्मा", title: "SHRIMATI", place: "नगर एक", userId: null });
@@ -191,6 +197,7 @@ describe("new receipt", () => {
     await userEvent.click(await screen.findByRole("button", { name: /Ravi/ }));
     expect(screen.getByLabelText("Received from")).toHaveValue("Ravi");
     await userEvent.type(screen.getByLabelText("Amount in rupees"), "100");
+    await chooseReceiver();
     await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
     await screen.findByTitle("Receipt preview");
     expect(sent).toMatchObject({ userId: ravi.id, receivedFrom: "Ravi" });
@@ -209,7 +216,7 @@ describe("new receipt", () => {
     expect(screen.getByLabelText("Received from")).toHaveValue("सीता देवी");
     expect(screen.getByLabelText("Amount in rupees")).toHaveValue("1,71,000.50");
     expect(screen.getByLabelText("Reference number")).toHaveValue("TXN77");
-    expect(screen.getByLabelText("Payment received by (optional)")).toHaveValue("मोहन शर्मा");
+    expect(screen.getByLabelText("Payment received by")).toHaveValue(RECEIVERS[1]);
     expect(new FormData(document.querySelector("form")!).get("place")).toBe("सागवाड़ा");
   });
 });
@@ -274,7 +281,7 @@ describe("city filter", () => {
   const item = { id: receipt.id, number: "#0007", status: "ISSUED", date: "2026-10-21", receivedFrom: "सीता देवी", amountPaise: 50_000, paymentMethod: "UPI", linked: false };
   const page = { items: [item], total: 1, page: 1, pageSize: 20, issuedPaise: 50_000 };
 
-  it("offers only status and city, and shows a city as a table with its PDF", async () => {
+  it("offers status, city and receiver, and shows a table with its PDF", async () => {
     const asked: string[] = [];
     const calls = mockApi({
       ...base,
@@ -291,7 +298,7 @@ describe("city filter", () => {
     };
     renderApp("/receipts");
     await userEvent.click(await screen.findByText("Filters"));
-    expect(screen.getAllByRole("combobox")).toHaveLength(2);
+    expect(screen.getAllByRole("combobox")).toHaveLength(3);
     expect(screen.queryByRole("table")).toBeNull();
     await userEvent.selectOptions(screen.getByLabelText("City"), await screen.findByRole("option", { name: "सागवाड़ा" }));
     const table = await screen.findByRole("table");
@@ -302,9 +309,15 @@ describe("city filter", () => {
     expect(calls).toContain("GET /receipts/city-report/pdf");
     await userEvent.click(button);
     await vi.waitFor(() => expect(saved).toEqual(["receipts-सागवाड़ा.pdf"]));
-    HTMLAnchorElement.prototype.click = click;
     const city = new URLSearchParams({ city: "सागवाड़ा" }).toString();
     expect(asked.at(-1)).toBe(`pdf?${city}`);
-    expect(calls).toContain("GET /receipts/city-report/pdf");
+    // A receiver alone gives a table too.
+    await userEvent.selectOptions(screen.getByLabelText("City"), "");
+    await userEvent.selectOptions(screen.getByLabelText("Payment received by"), RECEIVERS[0]);
+    expect(await screen.findByRole("heading", { name: `Received by ${RECEIVERS[0]}` })).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Download PDF" }));
+    await vi.waitFor(() => expect(saved.at(-1)).toBe(`receipts-${RECEIVERS[0]}.pdf`));
+    expect(asked.at(-1)).toBe(`pdf?${new URLSearchParams({ receivedBy: RECEIVERS[0] })}`);
+    HTMLAnchorElement.prototype.click = click;
   });
 });
