@@ -76,7 +76,7 @@ userRoutes.post("/", async (req, res) => {
     res.status(201).json(body);
   } catch (error) {
     const field = duplicateField(error);
-    if (field === "username") throw conflict("Username taken.", { username: "Already taken. Choose another." });
+    if (field === "username") throw conflict("Username taken.", { username: "Already taken. Try another." });
     if (field !== "phone") throw error;
     throw conflict("Someone already uses this phone number.", { phone: "Already in use" });
   }

@@ -16,14 +16,14 @@ const receiptFields = z.object({
   date: dateSchema.refine((value) => value <= todayInIndia(), "The date cannot be in the future"),
   userId: optional(objectIdSchema),
   recipientPhone: optional(phoneSchema),
-  title: z.enum(TITLE_KEYS, "Choose a title"),
+  title: z.enum(TITLE_KEYS, "Select a title"),
   receivedFrom: line(80).min(2, "Enter at least 2 characters"),
   relation: optional(z.enum(RELATION_KEYS)),
   relativeName: optional(line(80)),
   place: optional(line(80)),
-  paymentMethod: z.enum(PAYMENT_METHOD_KEYS, "Choose a payment method"),
+  paymentMethod: z.enum(PAYMENT_METHOD_KEYS, "Select a payment method"),
   referenceNumber: optional(line(40)),
-  paymentReceivedBy: z.enum(RECEIVERS, "Choose who received the payment"),
+  paymentReceivedBy: z.enum(RECEIVERS, "Select who received the payment"),
   slipPhotoId: optional(objectIdSchema),
   note: optional(line(40)),
   replacesReceiptId: optional(objectIdSchema),
@@ -35,7 +35,7 @@ function checkTogether(
 ) {
   const fail = (field: string, message: string) => ctx.addIssue({ code: "custom", path: [field], message });
   if (value.relation && !value.relativeName) fail("relativeName", "Enter the relative's name");
-  if (value.relativeName && !value.relation) fail("relation", "Choose the relation");
+  if (value.relativeName && !value.relation) fail("relation", "Select the relation");
   if (value.paymentMethod !== "CASH" && value.paymentMethod !== "ONLINE" && !value.referenceNumber) {
     fail("referenceNumber", "Enter the reference or cheque number");
   }
@@ -85,7 +85,7 @@ const receiptFilters = {
 export const listReceiptsSchema = z.object({ ...receiptFilters, ...pageQuery });
 export const cityReportSchema = z
   .object(receiptFilters)
-  .refine((value) => value.city || value.receivedBy, "Choose a city or who received the payment");
+  .refine((value) => value.city || value.receivedBy, "Select a city or who received the payment");
 
 export const myReceiptsSchema = z.object(pageQuery);
 

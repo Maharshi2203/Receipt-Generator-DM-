@@ -66,8 +66,8 @@ it("signs up with the details a receipt needs and goes straight in", async () =>
   renderApp("/signup");
   await screen.findByRole("option", { name: "Sagwara" });
   await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
-  expect(screen.getByText("Choose a title")).toBeInTheDocument();
-  expect(screen.getByText("Choose your city")).toBeInTheDocument();
+  expect(screen.getByText("Select a title")).toBeInTheDocument();
+  expect(screen.getByText("Select your city")).toBeInTheDocument();
   await userEvent.selectOptions(screen.getByLabelText(/^Title/), "SHRIMATI");
   await userEvent.type(screen.getByLabelText(/^Full name/), "आशा पटेल");
   await userEvent.selectOptions(screen.getByLabelText(/^City/), "other");

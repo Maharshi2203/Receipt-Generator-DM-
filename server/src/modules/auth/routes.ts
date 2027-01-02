@@ -70,7 +70,7 @@ authRoutes.post("/signup", limitByIp("signup", SIGN_UP_IP_LIMIT), async (req, re
     res.status(201).json(await toSession(toSignedInUser(user)));
   } catch (error) {
     const field = duplicateField(error);
-    if (field === "username") throw conflict("Username taken.", { username: "Already taken. Choose another." });
+    if (field === "username") throw conflict("Username taken.", { username: "Already taken. Try another." });
     if (field === "phone") throw conflict("Phone number in use.", { phone: "This number already has an account. Ask your admin." });
     throw error;
   }

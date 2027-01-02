@@ -159,7 +159,7 @@ function ImageRow({
             htmlFor={id}
             className={`${buttonClass("secondary")} cursor-pointer focus-within:outline-3 focus-within:outline-brand`}
           >
-            {change.isPending ? "Saving" : present ? "Replace" : "Choose image"}
+            {change.isPending ? "Saving" : present ? "Replace" : "Select image"}
             <span className="sr-only"> for {label}</span>
             <input
               id={id}
@@ -172,7 +172,7 @@ function ImageRow({
                 event.target.value = "";
                 if (!file) return;
                 const tooLarge = file.size > MAX_IMAGE_BYTES;
-                setProblem(tooLarge ? "This image is larger than 4 MB. Choose a smaller one." : "");
+                setProblem(tooLarge ? "This image is larger than 4 MB. Select a smaller one." : "");
                 change.reset();
                 if (!tooLarge) change.mutate(file);
               }}

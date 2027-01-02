@@ -5,8 +5,8 @@ import { AppError } from "../../lib/errors";
 const EMBLEM_SIZE = 480;
 
 const unreadable = () =>
-  new AppError(400, "BAD_IMAGE", "This file could not be read. Choose a PNG, JPEG or WebP image.", {
-    file: "Choose a PNG, JPEG or WebP image",
+  new AppError(400, "BAD_IMAGE", "This file could not be read. Select a PNG, JPEG or WebP image.", {
+    file: "Select a PNG, JPEG or WebP image",
   });
 
 /**

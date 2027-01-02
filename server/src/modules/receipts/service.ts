@@ -21,7 +21,7 @@ import { loadLetterhead, missingFrom } from "../settings/service";
 export async function resolveContent(db: Db, content: ReceiptContent) {
   const user = content.userId ? await db.User.findById(content.userId).lean() : null;
   if (content.userId && !user) {
-    throw new AppError(400, "VALIDATION", "Please check the highlighted fields.", { userId: "Choose a person again" });
+    throw new AppError(400, "VALIDATION", "Please check the highlighted fields.", { userId: "Select a person again" });
   }
   return {
     ...content,

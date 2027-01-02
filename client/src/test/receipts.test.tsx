@@ -74,7 +74,7 @@ describe("new receipt", () => {
     await userEvent.type(screen.getByLabelText("Received from"), "राम शर्मा");
     await userEvent.type(screen.getByLabelText("Amount in rupees"), "1,71,000.50");
     await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
-    expect(screen.getByText("Choose who received the payment")).toBeInTheDocument();
+    expect(screen.getByText("Select who received the payment")).toBeInTheDocument();
     expect(calls).not.toContain("POST /receipts/preview");
     await chooseReceiver();
     await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
@@ -131,7 +131,7 @@ describe("new receipt", () => {
       expect(screen.getByLabelText("Title")).toHaveValue("");
       expect(place()).toBe("");
       await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
-      expect(screen.getByText("Choose a title")).toBeInTheDocument();
+      expect(screen.getByText("Select a title")).toBeInTheDocument();
     });
 
     it("searches by typing, works from the keyboard and still accepts any other name", async () => {
@@ -171,7 +171,7 @@ describe("new receipt", () => {
     await userEvent.type(screen.getByLabelText("Received from"), "राम शर्मा");
     await userEvent.type(screen.getByLabelText("Amount in rupees"), "100");
     await userEvent.click(screen.getByRole("button", { name: /^Preview receipt/ }));
-    expect(screen.getByText("Choose the person")).toBeInTheDocument();
+    expect(screen.getByText("Select the person")).toBeInTheDocument();
     expect(screen.getByLabelText("Find the person")).toHaveFocus();
     await userEvent.click(screen.getByLabelText(/One-time recipient/));
     await userEvent.clear(screen.getByLabelText("Amount in rupees"));

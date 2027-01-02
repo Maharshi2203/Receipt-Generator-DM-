@@ -243,7 +243,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
             <>
               <UserPicker
                 value={person}
-                error={errors.userId ?? (needsPerson ? "Choose the person" : undefined)}
+                error={errors.userId ?? (needsPerson ? "Select the person" : undefined)}
                 onChange={choosePerson}
               />
               <input type="hidden" name="userId" value={person?.id ?? ""} />
@@ -295,7 +295,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
                 onChange={(event) => setTitle(event.target.value as Title)}
                 error={errors.title}
               >
-                {!title && <option value="">Choose / चुनें</option>}
+                {!title && <option value="">Select / चुनें</option>}
                 {TITLE_KEYS.map((key) => (
                   <option key={key} value={key}>
                     {TITLES[key].english} / {TITLES[key].hindi}
@@ -386,7 +386,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
             defaultValue={findReceiver(original?.admin?.paymentReceivedBy) ?? ""}
             error={errors.paymentReceivedBy}
           >
-            <option value="">Choose / चुनें</option>
+            <option value="">Select / चुनें</option>
             {RECEIVERS.map((name) => (
               <option key={name}>{name}</option>
             ))}

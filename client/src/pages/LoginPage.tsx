@@ -104,7 +104,7 @@ function CityField({ error }: { error: string | undefined }) {
           onChange={(event) => setChoice(event.target.value)}
           error={typed ? undefined : error}
         >
-          <option value="">{cities.isPending ? "Loading" : "Choose / चुनें"}</option>
+          <option value="">{cities.isPending ? "Loading" : "Select / चुनें"}</option>
           {cities.data?.map((city) => (
             <option key={city}>{city}</option>
           ))}
@@ -140,7 +140,7 @@ export function SignUpPage() {
       <form ref={form.ref} onSubmit={form.onSubmit} noValidate className="space-y-6">
         <Group title="For your receipts" hindi="रसीद के लिए">
           <SelectField label="Title" hindi="संबोधन" name="title" defaultValue="" error={errors.title}>
-            <option value="">Choose / चुनें</option>
+            <option value="">Select / चुनें</option>
             {TITLE_KEYS.map((key) => (
               <option key={key} value={key}>
                 {TITLES[key].english} / {TITLES[key].hindi}

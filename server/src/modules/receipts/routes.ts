@@ -126,7 +126,7 @@ receiptRoutes.get("/city-report/pdf", requireAdmin, async (req, res) => {
     loadLetterhead(db),
   ]);
   if (receipts.length > MOST_ROWS) {
-    throw new AppError(400, "TOO_MANY", `This table has more than ${MOST_ROWS} receipts. Search or choose a status to make it shorter.`);
+    throw new AppError(400, "TOO_MANY", `This table has more than ${MOST_ROWS} receipts. Search or select a status to make it shorter.`);
   }
   const page = renderCityReport({ ...filters, organisationName: letterhead.name, receipts, issuedPaise: paise });
   res.attachment("receipts.pdf").type(MIME_TYPES.pdf).send(await renderFile(page, "pdf"));
@@ -219,7 +219,7 @@ receiptRoutes.post("/:id/link", requireAdmin, async (req, res) => {
   const _id = idParam(req.params.id);
   const { userId } = parse(linkReceiptSchema, req.body);
   if (!(await db.User.exists({ _id: userId }))) {
-    throw new AppError(400, "VALIDATION", "Choose a person from the list.", { userId: "Choose a person" });
+    throw new AppError(400, "VALIDATION", "Select a person from the list.", { userId: "Select a person" });
   }
   const receipt = await db.Receipt.findOneAndUpdate(
     { _id, userId: null },
