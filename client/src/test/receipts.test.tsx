@@ -36,6 +36,7 @@ const receipt: ReceiptDto = {
     paymentReceivedBy: "मोहन शर्मा",
     slipPhotoId: null,
     issuedBy: "Asha Patel",
+    pastRecord: false,
     cancelReason: null,
     cancelledBy: null,
     replaces: null,

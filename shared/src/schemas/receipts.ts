@@ -41,7 +41,7 @@ function checkTogether(
   const fail = (field: string, message: string) => ctx.addIssue({ code: "custom", path: [field], message });
   if (value.relation && !value.relativeName) fail("relativeName", "Enter the relative's name");
   if (value.relativeName && !value.relation) fail("relation", "Choose the relation");
-  if (value.paymentMethod !== "CASH" && !value.referenceNumber) {
+  if (value.paymentMethod !== "CASH" && value.paymentMethod !== "ONLINE" && !value.referenceNumber) {
     fail("referenceNumber", "Enter the reference or cheque number");
   }
 }

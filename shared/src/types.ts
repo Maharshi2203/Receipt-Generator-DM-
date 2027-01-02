@@ -54,7 +54,8 @@ export interface ReceiptDto {
   number: string;
   status: ReceiptStatus;
   date: string;
-  title: Title;
+  /** Null on some receipts from before the app, such as anonymous gifts. */
+  title: Title | null;
   receivedFrom: string;
   relation: Relation | null;
   relativeName: string | null;
@@ -74,6 +75,8 @@ export interface ReceiptDto {
     paymentReceivedBy: string | null;
     slipPhotoId: string | null;
     issuedBy: string;
+    /** Written before the app was used and added from the old records. */
+    pastRecord: boolean;
     cancelReason: string | null;
     cancelledBy: string | null;
     replaces: { id: string; number: string } | null;

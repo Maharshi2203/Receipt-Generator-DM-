@@ -137,7 +137,7 @@ function page(receipt: PrintableReceipt, images: Record<"left" | "right" | "sign
   ${image(images.right, "emblem")}
 </div>
 <div class="meta"><div>क्रमांक<b>${receipt.number}</b></div><div class="date">दिनांक<b>${formatReceiptDate(receipt.date)}</b></div></div>
-<div class="row"><div>${TITLES[receipt.title].hindi}</div><div class="line">${entry(receipt.receivedFrom, 600)}</div></div>
+<div class="row"><div>${receipt.title && TITLES[receipt.title].hindi}</div><div class="line">${entry(receipt.receivedFrom, 600)}</div></div>
 <div class="row"><div>${receipt.relation ? `${RELATIONS[receipt.relation].hindi} ` : ""}श्री</div><div class="line">${entry(receipt.relativeName, 570)}</div></div>
 <div class="row"><div>निवासी</div><div class="line">${entry(receipt.place, 620)}</div></div>
 <div class="row"><div>अक्षरे रूपया</div><div class="line">${entry(receipt.amountInWords, 590, 20)}</div></div>

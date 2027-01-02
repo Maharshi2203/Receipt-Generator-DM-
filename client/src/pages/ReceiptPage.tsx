@@ -78,7 +78,11 @@ export function ReceiptPage() {
       admin.linkedUser ? `${admin.linkedUser.name}, ${formatPhone(admin.linkedUser.phone)}` : "One-time recipient",
     ]);
     if (admin.recipientPhone) rows.push(["WhatsApp number", formatPhone(admin.recipientPhone)]);
-    rows.push(["Issued", `${formatDateTime(data.issuedAt)}, by ${admin.issuedBy}`]);
+    rows.push(
+      admin.pastRecord
+        ? ["Old record", `Added to the app ${formatDateTime(data.issuedAt)}`]
+        : ["Issued", `${formatDateTime(data.issuedAt)}, by ${admin.issuedBy}`],
+    );
     if (cancelled) {
       rows.push(["Cancelled", `${formatDateTime(data.cancelledAt!)}, by ${admin.cancelledBy}`], ["Reason", admin.cancelReason]);
     }

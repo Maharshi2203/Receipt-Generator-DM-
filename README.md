@@ -95,6 +95,7 @@ See [DEPLOY.md](DEPLOY.md) for hosting, updates, backups and restoring.
 | `npm run dev:local` | Starts the app with its own practice database on this computer, without Atlas |
 | `npm run migrate` | Updates the database |
 | `npm run seed` | Creates the admin, and fills in Settings from the `reference` folder the first time |
+| `npm run past-receipts [database]` | Adds receipts from before the app, listed in `reference/past-receipts.csv`. Running it again adds nothing twice |
 | `npm run members [database]` | Replaces the member list with `reference/members.csv` |
 | `npm run backup [database]` | Saves a database to one file in `backups` |
 | `npm run restore <file> <new database>` | Fills a new, empty database from a backup |

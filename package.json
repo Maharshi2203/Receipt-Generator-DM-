@@ -18,6 +18,7 @@
     "migrate": "npm run migrate -w server",
     "seed": "npm run seed -w server",
     "members": "npm run members -w server --",
+    "past-receipts": "npm run past-receipts -w server --",
     "backup": "npm run backup -w server --",
     "restore": "npm run restore -w server --",
     "apk": "npm run apk -w client --",

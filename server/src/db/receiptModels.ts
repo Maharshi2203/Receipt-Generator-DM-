@@ -58,7 +58,7 @@ export interface Receipt {
   date: string;
   userId: Types.ObjectId | null;
   recipientPhone: string | null;
-  title: Title;
+  title: Title | null;
   receivedFrom: string;
   relation: Relation | null;
   relativeName: string | null;
@@ -71,6 +71,8 @@ export interface Receipt {
   paymentReceivedBy?: string | null;
   slipPhotoId?: Types.ObjectId | null;
   note: string | null;
+  /** True when it was written before the app was used and added from the old records. */
+  pastRecord?: boolean;
   letterhead: Letterhead;
   replacesReceiptId: Types.ObjectId | null;
   idempotencyKey: string;
@@ -132,7 +134,7 @@ export const receiptSchema = new Schema<Receipt>(
     date: { type: String, ...fixed },
     userId: id,
     recipientPhone: fixedOptional,
-    title: { type: String, enum: TITLE_KEYS, ...fixed },
+    title: { type: String, enum: [...TITLE_KEYS, null], default: null, immutable: true },
     receivedFrom: { type: String, ...fixed },
     relation: { ...fixedOptional, enum: [...RELATION_KEYS, null] },
     relativeName: fixedOptional,
@@ -144,6 +146,7 @@ export const receiptSchema = new Schema<Receipt>(
     paymentReceivedBy: fixedOptional,
     slipPhotoId: { ...id, immutable: true },
     note: fixedOptional,
+    pastRecord: { type: Boolean, immutable: true },
     letterhead: { type: new Schema<Letterhead>(letterheadFields, { _id: false }), ...fixed },
     replacesReceiptId: { ...id, immutable: true },
     idempotencyKey: { type: String, ...fixed },

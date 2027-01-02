@@ -79,7 +79,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
   const [hasAccount, setHasAccount] = useState(Boolean(original?.admin?.linkedUser));
   const [person, setPerson] = useState<PickedUser | null>(original?.admin?.linkedUser ?? null);
   const [name, setName] = useState(original?.receivedFrom ?? "");
-  const [title, setTitle] = useState<Title | "">(original?.title ?? "SHRIMAN");
+  const [title, setTitle] = useState<Title | "">(original ? (original.title ?? "") : "SHRIMAN");
   // The receipt's place follows the city. A reissued receipt keeps its old place until a city is chosen.
   const [place, setPlace] = useState(original?.place ?? "");
   const [city, setCity] = useState(() => members.find((item) => item.city && item.city === original?.place)?.city ?? "");
@@ -337,7 +337,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
               onChange={(event) => setMethod(event.target.value as PaymentMethod)}
               error={errors.paymentMethod}
             >
-              {PAYMENT_METHOD_KEYS.map((key) => (
+              {PAYMENT_METHOD_KEYS.filter((key) => key !== "ONLINE" || original?.paymentMethod === key).map((key) => (
                 <option key={key} value={key}>
                   {PAYMENT_METHODS[key].english} / {PAYMENT_METHODS[key].hindi}
                 </option>
@@ -345,7 +345,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
             </SelectField>
             <TextField
               label={
-                method === "CASH" ? "Reference number (optional)" : method === "CHEQUE" ? "Cheque number" : "Reference number"
+                method === "CASH" || method === "ONLINE" ? "Reference number (optional)" : method === "CHEQUE" ? "Cheque number" : "Reference number"
               }
               hindi={method === "CASH" ? "संदर्भ संख्या" : method === "CHEQUE" ? "चेक नंबर" : "संदर्भ संख्या"}
               name="referenceNumber"

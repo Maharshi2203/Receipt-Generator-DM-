@@ -11,6 +11,7 @@
     "migrate": "tsx src/scripts/migrate.ts",
     "seed": "tsx src/scripts/seed.ts",
     "members": "tsx src/scripts/members.ts",
+    "past-receipts": "tsx src/scripts/past-receipts.ts",
     "backup": "tsx src/scripts/backup.ts",
     "restore": "tsx src/scripts/restore.ts",
     "check:live": "tsx src/scripts/check-live.ts",

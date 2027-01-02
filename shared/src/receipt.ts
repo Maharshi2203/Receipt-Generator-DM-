@@ -21,6 +21,8 @@ export const PAYMENT_METHODS = {
   CARD: { hindi: "कार्ड", english: "Card" },
   BANK_TRANSFER: { hindi: "बैंक ट्रांसफर", english: "Bank transfer" },
   CHEQUE: { hindi: "चेक", english: "Cheque" },
+  /** Only on receipts from before the app, whose records do not say which kind of online payment it was. */
+  ONLINE: { hindi: "ऑनलाइन", english: "Online" },
 } as const;
 export type PaymentMethod = keyof typeof PAYMENT_METHODS;
 export const PAYMENT_METHOD_KEYS = Object.keys(PAYMENT_METHODS) as [PaymentMethod, ...PaymentMethod[]];

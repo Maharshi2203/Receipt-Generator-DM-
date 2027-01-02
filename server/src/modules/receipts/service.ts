@@ -170,6 +170,7 @@ export async function toReceiptDto(viewer: SignedInUser, receipt: Receipt): Prom
       paymentReceivedBy: receipt.paymentReceivedBy ?? null,
       slipPhotoId: slipPhotoId(receipt.slipPhotoId),
       issuedBy: person(receipt.createdBy)?.name ?? "",
+      pastRecord: receipt.pastRecord ?? false,
       cancelReason: receipt.cancelReason,
       cancelledBy: person(receipt.cancelledBy)?.name ?? null,
       replaces: reference(replaces),
