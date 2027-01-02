@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import {
+  DEFAULT_NOTE,
   NO_CITY,
   PAYMENT_METHODS,
   PAYMENT_METHOD_KEYS,
@@ -377,8 +378,8 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
             name="note"
             autoComplete="off"
             maxLength={40}
-            defaultValue={original?.note ?? ""}
-            placeholder="मुख्य यजमान"
+            defaultValue={original?.note ?? DEFAULT_NOTE}
+            placeholder={DEFAULT_NOTE}
             error={errors.note}
           />
         </Section>

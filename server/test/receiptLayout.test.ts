@@ -45,7 +45,9 @@ describe("receipt page", () => {
       expect(html).toContain(text);
     }
     for (const other of ["श्रीमती", "कुमारी", "आत्मजा", "पत्नी"]) expect(html).not.toContain(other);
-    expect(await htmlOf((await issue(org.admin)).id)).toContain("<div>श्री</div>");
+    expect(html).not.toContain("सहयोग राशि");
+    const plain = await htmlOf((await issue(org.admin)).id);
+    for (const text of ["<div>श्री</div>", "सहयोग राशि"]) expect(plain).toContain(text);
   });
 
   it("escapes everything typed by people", async () => {

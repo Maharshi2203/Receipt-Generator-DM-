@@ -32,6 +32,9 @@ export type ReceiptStatus = (typeof RECEIPT_STATUSES)[number];
 
 export const IMAGE_KINDS = ["left-emblem", "right-emblem", "signature"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
+/** Printed beside the amount on every receipt that has no note of its own. */
+export const DEFAULT_NOTE = "सहयोग राशि";
+
 /** The people who collect payments. Some old records have a remark in brackets after the name. */
 export const RECEIVERS = ["कौशिकभाई", "प्रशांतभाई", "दीपकभाई"] as const;
 export type Receiver = (typeof RECEIVERS)[number];

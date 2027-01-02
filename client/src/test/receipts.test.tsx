@@ -86,7 +86,7 @@ describe("new receipt", () => {
     fail = false;
     await userEvent.click(screen.getByRole("button", { name: /^Issue receipt/ }));
     expect(await screen.findByRole("heading", { name: "Receipt #0007" })).toBeInTheDocument();
-    expect(sent[0]).toMatchObject({ receivedFrom: "राम शर्मा", amountPaise: 1_71_000_50, date: todayInIndia(), userId: null, paymentReceivedBy: RECEIVERS[2] });
+    expect(sent[0]).toMatchObject({ receivedFrom: "राम शर्मा", amountPaise: 1_71_000_50, date: todayInIndia(), userId: null, paymentReceivedBy: RECEIVERS[2], note: "सहयोग राशि" });
     expect(sent[1]).toEqual(sent[0]);
   });
 

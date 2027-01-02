@@ -1,6 +1,7 @@
 import type { Response } from "express";
 import type { Types } from "mongoose";
 import {
+  DEFAULT_NOTE,
   PAYMENT_METHODS,
   RECEIPT_HEIGHT,
   RECEIPT_WIDTH,
@@ -145,7 +146,7 @@ function page(receipt: PrintableReceipt, images: Record<"left" | "right" | "sign
 <div class="purpose" style="font-size:${fit(purpose, 700, 19)}px">${purpose}</div>
 <div class="foot">
   <div class="money"><div class="coin">₹</div><div class="amount">${formatRupees(receipt.amountPaise)}${receipt.amountPaise % 100 ? "" : "/-"}</div></div>
-  <div class="note">${entry(receipt.note, 170, 22)}</div>
+  <div class="note">${entry(receipt.note ?? DEFAULT_NOTE, 170, 22)}</div>
   <div class="sign">${boldSignature(images.signature)}हस्ताक्षर प्राप्तकर्ता</div>
 </div>
 ${receipt.status === "CANCELLED" ? html`<div class="cancelled">CANCELLED</div>` : null}
