@@ -12,11 +12,11 @@ beforeEach(async () => {
   org = await organisation();
 });
 
+const details = () => ({ title: "SHRIMATI", name: "Asha Patel", city: "Sagwara", phone: randomPhone(), password: PASSWORD });
 const signUp = async (change: object = {}) =>
   (await browser()).post("/auth/signup", {
+    ...details(),
     username: randomUsername(),
-    phone: randomPhone(),
-    password: PASSWORD,
     ...change,
   });
 const login = async (username: string, password = PASSWORD) =>
@@ -25,9 +25,9 @@ const login = async (username: string, password = PASSWORD) =>
 describe("signing up", () => {
   it("signs the person in at once, and their password works afterwards", async () => {
     const client = await browser();
-    const account = { username: "Asha @ Home!", phone: randomPhone(), password: PASSWORD };
+    const account = { ...details(), username: "Asha @ Home!" };
     const res = await client.post("/auth/signup", account).expect(201);
-    expect(res.body.user).toMatchObject({ username: "asha @ home!", role: "USER" });
+    expect(res.body.user).toMatchObject({ name: "Asha Patel", username: "asha @ home!", role: "USER" });
     expect(JSON.stringify(res.body)).not.toContain("argon2");
     await client.get("/auth/me").expect(200);
     await signIn("ASHA @ home!");
@@ -36,11 +36,49 @@ describe("signing up", () => {
 
   it("gives no access to receipts, users or settings", async () => {
     const client = await browser();
-    await client.post("/auth/signup", { username: "new person", phone: randomPhone(), password: PASSWORD }).expect(201);
+    await client.post("/auth/signup", { ...details(), username: "new person" }).expect(201);
     await setUpReceipts(org.admin);
     const receipt = await issue(org.admin);
     await client.get(`/receipts/${receipt.id}`).expect(404);
     for (const path of ["/users", "/settings"]) await client.get(path).expect(403);
+  });
+
+  it("gives admins the details a receipt needs, and nobody else", async () => {
+    const res = await signUp({ username: "donor", relation: "WIFE", relativeName: "Ramesh Patel" });
+    const saved = await org.admin.get("/users?search=donor").expect(200);
+    expect(saved.body.items[0]).toMatchObject({
+      title: "SHRIMATI",
+      name: "Asha Patel",
+      relation: "WIFE",
+      relativeName: "Ramesh Patel",
+      city: "Sagwara",
+    });
+    await (await signIn("donor")).get(`/users/${res.body.user.id}`).expect(403);
+  });
+
+  it("asks for a title, name and city, and for both halves of a relation", async () => {
+    const fields = async (change: object) => {
+      const res = await signUp(change);
+      expect(res.status).toBe(400);
+      return Object.keys(res.body.error.fields);
+    };
+    expect(await fields({ title: undefined, name: "", city: " " })).toEqual(["title", "name", "city"]);
+    expect(await fields({ relation: "SON" })).toEqual(["relativeName"]);
+    expect(await fields({ relativeName: "Ramesh" })).toEqual(["relation"]);
+  });
+
+  it("offers city names to anyone, without any member's details", async () => {
+    const { Member } = database();
+    await Member.deleteMany({});
+    await Member.create([
+      { name: "Private One", city: "Sagwara" },
+      { name: "Private Two", city: "Sagwara" },
+      { name: "Private Three", city: "Bhiluda" },
+      { name: "Private Four", city: null },
+    ]);
+    const res = await (await browser()).get("/auth/cities").expect(200);
+    expect(res.body).toEqual(["Bhiluda", "Sagwara"]);
+    await Member.deleteMany({});
   });
 
   it("lets people in who were waiting under the old approval step", async () => {

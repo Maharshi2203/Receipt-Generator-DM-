@@ -48,16 +48,20 @@ authRoutes.post("/login", async (req, res) => {
   res.json(await toSession(toSignedInUser(user)));
 });
 
+/** The cities to choose from at sign-up. Open to everyone, so it never includes anything about the members. */
+authRoutes.get("/cities", limitByIp("cities", 120), async (_req, res) => {
+  const cities = await database().Member.distinct("city");
+  res.json(cities.filter((city): city is string => Boolean(city)).sort(new Intl.Collator("hi").compare));
+});
+
 /** Creates a user account and signs it in. It sees no receipts until an admin links one to it. */
 authRoutes.post("/signup", limitByIp("signup", SIGN_UP_IP_LIMIT), async (req, res) => {
-  const { username, phone, password } = parse(signUpSchema, req.body);
+  const { password, ...details } = parse(signUpSchema, req.body);
   await consume([{ key: "signup:all", max: 60 }]);
   try {
     const passwordHash = await hashPassword(password);
     const user = await database().User.create({
-      name: username,
-      username,
-      phone,
+      ...details,
       passwordHash,
       role: "USER",
       status: "ACTIVE",

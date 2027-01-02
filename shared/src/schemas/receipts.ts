@@ -8,13 +8,7 @@ import {
   TITLE_KEYS,
   todayInIndia,
 } from "../receipt";
-import { objectIdSchema, pageQuery, phoneSchema } from "./common";
-
-/** Turns an empty form field into null. */
-const optional = <T extends z.ZodType>(schema: T) =>
-  z.preprocess((value) => (value === undefined || (typeof value === "string" && !value.trim()) ? null : value), schema.nullable());
-
-const line = (max: number) => z.string().trim().max(max, `Use ${max} characters or fewer`);
+import { line, objectIdSchema, optional, pageQuery, phoneSchema } from "./common";
 
 export const dateSchema = z.iso.date("Enter a valid date").refine((value) => value >= "2000-01-01", "Enter a later date");
 

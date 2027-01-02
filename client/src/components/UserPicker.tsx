@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import type { Page, UserDto } from "@receipt/shared";
+import type { Page, ReceiptProfile, UserDto } from "@receipt/shared";
 import { api, query } from "../api/client";
 import { useSignedIn } from "../auth/session";
 import { formatPhone } from "../lib/format";
 import { useDebounced } from "../lib/hooks";
 import { Avatar, Button, FormError, Spinner, TextField } from "./ui";
 
-export type PickedUser = Pick<UserDto, "id" | "name" | "phone">;
+export type PickedUser = Pick<UserDto, "id" | "name" | "phone"> & Partial<ReceiptProfile>;
 
 /** Phone numbers are shown because two people can share a name. */
 export function UserPicker({
@@ -77,7 +77,10 @@ export function UserPicker({
                   className="min-h-11 w-full px-3 py-2 text-left hover:bg-paper"
                 >
                   <span className="block font-medium">{user.name}</span>
-                  <span className="text-sm text-muted">{formatPhone(user.phone)}</span>
+                  <span className="text-sm text-muted">
+                    {formatPhone(user.phone)}
+                    {user.city && ` · ${user.city}`}
+                  </span>
                 </button>
               </li>
             ))}

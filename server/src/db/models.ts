@@ -1,5 +1,14 @@
 import { Schema, type ClientSession, type Connection, type Model, type Types } from "mongoose";
-import { ROLES, TITLE_KEYS, USER_STATUSES, type Role, type Title, type UserStatus } from "@receipt/shared";
+import {
+  RELATION_KEYS,
+  ROLES,
+  TITLE_KEYS,
+  USER_STATUSES,
+  type ReceiptProfile,
+  type Role,
+  type Title,
+  type UserStatus,
+} from "@receipt/shared";
 import { getConnection } from "./connection";
 import {
   assetSchema,
@@ -14,7 +23,7 @@ import {
   type SlipPhoto,
 } from "./receiptModels";
 
-export interface User {
+export interface User extends ReceiptProfile {
   _id: Types.ObjectId;
   name: string;
   username: string;
@@ -64,6 +73,10 @@ const userSchema = new Schema<User>(
     status: { type: String, enum: USER_STATUSES, required: true },
     passwordHash: { type: String, default: null, select: false },
     tokenVersion: { type: Number, default: 0 },
+    title: { type: String, enum: [...TITLE_KEYS, null], default: null },
+    relation: { type: String, enum: [...RELATION_KEYS, null], default: null },
+    relativeName: { type: String, default: null },
+    city: { type: String, default: null },
   },
   { timestamps: true },
 );

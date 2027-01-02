@@ -15,6 +15,11 @@ export const toUserDto = (user: User): UserDto => ({
   role: user.role,
   status: user.status,
   createdAt: user.createdAt.toISOString(),
+  // Accounts from before these were asked for do not have them.
+  title: user.title ?? null,
+  relation: user.relation ?? null,
+  relativeName: user.relativeName ?? null,
+  city: user.city ?? null,
 });
 
 /**

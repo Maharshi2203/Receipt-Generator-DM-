@@ -33,7 +33,7 @@ Everyone signs in with a username and password. A username can be any text from 
 
 There are two ways to add someone:
 
-- **They sign up.** They choose a username and password, give their phone number and are signed in at once. They see no receipts until an admin links one to them. Check that it is really them before linking, because the app cannot tell who typed the phone number.
+- **They sign up.** They give their title, name, city and WhatsApp number (and a relative's name if they like), choose a username and password, and are signed in at once. When an admin picks their account in **New receipt**, these details are filled in. They see no receipts until an admin links one to them. Check that it is really them before linking, because the app cannot tell who typed the phone number.
 - **An admin adds them.** Under **Users**, choose **Add user** and send the link on WhatsApp. The person opens it and sets a password. The link works once, for 72 hours.
 
 **Forgotten password:** an admin chooses **New link** under **Users**. If the only admin is locked out, set `ADMIN_PASSWORD` and `ADMIN_RESET=true` in `.env`, run `npm run seed`, then set `ADMIN_RESET=false` again.

@@ -18,7 +18,7 @@ describe("sign-in page", () => {
     await screen.findByLabelText("Username");
     expect(container.querySelectorAll("input, select")).toHaveLength(2);
     await userEvent.click(screen.getByRole("link", { name: "Sign up" }));
-    expect(await screen.findByLabelText("Phone number")).toBeInTheDocument();
+    expect(await screen.findByLabelText(/^WhatsApp number/)).toBeInTheDocument();
   });
 
   it("checks the form before contacting the server", async () => {
@@ -53,22 +53,40 @@ describe("sign-in page", () => {
   });
 });
 
-it("signs up and goes straight in", async () => {
+it("signs up with the details a receipt needs and goes straight in", async () => {
   let sent: unknown;
   mockApi({
     ...noReceipts,
+    "GET /auth/cities": () => ({ body: ["Bhiluda", "Sagwara"] }),
     "POST /auth/signup": (body) => {
       sent = body;
       return { status: 201, body: signedIn("USER") };
     },
   });
   renderApp("/signup");
-  await userEvent.type(await screen.findByLabelText("Username"), "Asha Patel");
-  await userEvent.type(screen.getByLabelText("Password"), "correct-horse-9");
-  await userEvent.type(screen.getByLabelText("Phone number"), "9876543210");
+  await screen.findByRole("option", { name: "Sagwara" });
+  await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
+  expect(screen.getByText("Choose a title")).toBeInTheDocument();
+  expect(screen.getByText("Choose your city")).toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText(/^Title/), "SHRIMATI");
+  await userEvent.type(screen.getByLabelText(/^Full name/), "आशा पटेल");
+  await userEvent.selectOptions(screen.getByLabelText(/^City/), "other");
+  await userEvent.type(screen.getByLabelText(/^City name/), "Surat");
+  await userEvent.type(screen.getByLabelText(/^WhatsApp number/), "9876543210");
+  await userEvent.type(screen.getByLabelText(/^Username/), "Asha Patel");
+  await userEvent.type(screen.getByLabelText(/^Password/), "correct-horse-9");
   await userEvent.click(screen.getByRole("button", { name: "Sign up" }));
   expect(await screen.findByRole("heading", { name: "My receipts" })).toBeInTheDocument();
-  expect(sent).toEqual({ username: "asha patel", phone: "+919876543210", password: "correct-horse-9" });
+  expect(sent).toEqual({
+    title: "SHRIMATI",
+    name: "आशा पटेल",
+    relation: null,
+    relativeName: null,
+    city: "Surat",
+    phone: "+919876543210",
+    username: "asha patel",
+    password: "correct-horse-9",
+  });
 });
 
 describe("activation page", () => {

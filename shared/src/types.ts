@@ -7,7 +7,15 @@ export interface Session {
   user: { id: string; name: string; username: string; phone: string; role: Role };
 }
 
-export interface UserDto {
+/** What a person gave at sign-up for their receipts. Null on accounts made another way. */
+export interface ReceiptProfile {
+  title: Title | null;
+  relation: Relation | null;
+  relativeName: string | null;
+  city: string | null;
+}
+
+export interface UserDto extends ReceiptProfile {
   id: string;
   name: string;
   username: string;

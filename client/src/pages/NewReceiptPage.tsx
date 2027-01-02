@@ -19,6 +19,7 @@ import {
   type PaymentMethod,
   type ReceiptContent,
   type ReceiptDto,
+  type Relation,
   type SettingsDto,
   type Title,
 } from "@receipt/shared";
@@ -81,8 +82,11 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [hasAccount, setHasAccount] = useState(Boolean(original?.admin?.linkedUser));
   const [person, setPerson] = useState<PickedUser | null>(original?.admin?.linkedUser ?? null);
+  const [lastPerson, setLastPerson] = useState(person);
   const [name, setName] = useState(original?.receivedFrom ?? "");
   const [title, setTitle] = useState<Title | "">(original ? (original.title ?? "") : "SHRIMAN");
+  const [relation, setRelation] = useState<Relation | "">(original?.relation ?? "");
+  const [relativeName, setRelativeName] = useState(original?.relativeName ?? "");
   // The receipt's place follows the city. A reissued receipt keeps its old place until a city is chosen.
   const [place, setPlace] = useState(original?.place ?? "");
   const [city, setCity] = useState(() => members.find((item) => item.city && item.city === original?.place)?.city ?? "");
@@ -112,7 +116,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
   });
   const { errors } = form;
 
-  const cities = [...new Set(members.flatMap((item) => item.city ?? []))].sort(new Intl.Collator("hi").compare);
+  const cities = [...new Set([...members.flatMap((item) => item.city ?? []), ...(person?.city ? [person.city] : [])])].sort(new Intl.Collator("hi").compare);
   const inCity = city ? members.filter((item) => (item.city ?? NO_CITY) === city) : members;
   const chooseCity = (next: string) => {
     setCity(next);
@@ -123,6 +127,23 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
       setName("");
       setMember(null);
     }
+  };
+  /** Fills in what the person gave at sign-up. Accounts without it never keep the last person's details. */
+  const choosePerson = (next: PickedUser | null) => {
+    setPerson(next);
+    setNeedsPerson(false);
+    if (!next) return;
+    setLastPerson(next);
+    const leftOver = lastPerson !== null && name === lastPerson.name;
+    if (next.title || leftOver || !name) setName(next.name);
+    if (!next.title && !leftOver) return;
+    setMember(null);
+    setTitle(next.title ?? "");
+    setRelation(next.relation ?? "");
+    setRelativeName(next.relativeName ?? "");
+    setCity(next.city ?? "");
+    setPlace(next.city ?? "");
+    setCityChanges(0);
   };
   const chooseMember = (next: MemberDto) => {
     setMember(next);
@@ -223,11 +244,7 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
               <UserPicker
                 value={person}
                 error={errors.userId ?? (needsPerson ? "Choose the person" : undefined)}
-                onChange={(user) => {
-                  setPerson(user);
-                  setNeedsPerson(false);
-                  if (user && (!name || name === person?.name)) setName(user.name);
-                }}
+                onChange={choosePerson}
               />
               <input type="hidden" name="userId" value={person?.id ?? ""} />
             </>
@@ -250,9 +267,9 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
               label="City"
               hindi="शहर"
               value={city}
-              disabled={!members.length}
+              disabled={!cities.length}
               onChange={(event) => chooseCity(event.target.value)}
-              {...(!members.length && { hint: "No member list yet" })}
+              {...(!cities.length && { hint: "No member list yet" })}
             >
               <option value="">All cities / सभी शहर</option>
               {cities.map((item) => (
@@ -290,7 +307,8 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
               label="Relation (optional)"
               hindi="संबंध"
               name="relation"
-              defaultValue={original?.relation ?? ""}
+              value={relation}
+              onChange={(event) => setRelation(event.target.value as Relation | "")}
               error={errors.relation}
             >
               <option value="">None / कोई नहीं</option>
@@ -306,7 +324,8 @@ function ReceiptForm({ original, members }: { original: ReceiptDto | undefined; 
               name="relativeName"
               autoComplete="off"
               maxLength={80}
-              defaultValue={original?.relativeName ?? ""}
+              value={relativeName}
+              onChange={(event) => setRelativeName(event.target.value)}
               error={errors.relativeName}
             />
           </div>

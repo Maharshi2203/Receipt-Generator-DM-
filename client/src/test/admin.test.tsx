@@ -12,6 +12,10 @@ const user: UserDto = {
   role: "USER",
   status: "ACTIVE",
   createdAt: "2026-12-01T00:00:00.000Z",
+  title: null,
+  relation: null,
+  relativeName: null,
+  city: null,
 };
 const activation = {
   url: "http://localhost:5173/activate#token=abc",

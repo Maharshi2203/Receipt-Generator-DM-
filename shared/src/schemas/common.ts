@@ -1,5 +1,11 @@
 import { z } from "zod";
 
+/** Turns an empty form field into null. */
+export const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((value) => (value === undefined || (typeof value === "string" && !value.trim()) ? null : value), schema.nullable());
+
+export const line = (max: number) => z.string().trim().max(max, `Use ${max} characters or fewer`);
+
 /** Returns an E.164 number, or null. Ten-digit numbers are treated as Indian mobiles. */
 export function normalisePhone(input: string): string | null {
   const compact = input.replace(/[\s().-]/g, "");

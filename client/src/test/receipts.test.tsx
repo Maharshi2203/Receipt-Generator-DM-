@@ -203,6 +203,24 @@ describe("new receipt", () => {
     expect(sent).toMatchObject({ userId: ravi.id, receivedFrom: "Ravi" });
   });
 
+  it("fills in what the person gave at sign-up, and clears it for someone else", async () => {
+    const common = { role: "USER", status: "ACTIVE", createdAt: "" };
+    const asha = { ...common, id: "d".repeat(24), name: "आशा पटेल", phone: "+919812345678", title: "SHRIMATI", relation: "WIFE", relativeName: "रमेश पटेल", city: "Surat" };
+    const ravi = { ...common, id: "e".repeat(24), name: "Ravi", phone: "+919812345679", title: null, relation: null, relativeName: null, city: null };
+    mockApi({ ...base, "GET /users": () => ({ body: { items: [asha, ravi], total: 2, page: 1, pageSize: 6 } }) });
+    renderApp("/receipts/new");
+    const values = () => Object.fromEntries(new FormData(document.querySelector("form")!));
+    await userEvent.click(await screen.findByLabelText(/Has an account/));
+    await userEvent.type(screen.getByLabelText("Find the person"), "a");
+    await userEvent.click(await screen.findByRole("button", { name: /आशा पटेल/ }));
+    expect(values()).toMatchObject({ receivedFrom: "आशा पटेल", title: "SHRIMATI", relation: "WIFE", relativeName: "रमेश पटेल", place: "Surat" });
+    expect(screen.getByLabelText("City")).toHaveValue("Surat");
+    await userEvent.click(screen.getByRole("button", { name: "Change" }));
+    await userEvent.type(screen.getByLabelText("Find the person"), "r");
+    await userEvent.click(await screen.findByRole("button", { name: /Ravi/ }));
+    expect(values()).toMatchObject({ receivedFrom: "Ravi", title: "", relation: "", relativeName: "", place: "" });
+  });
+
   it("asks for settings before the first receipt", async () => {
     mockApi({ ...base, "GET /settings": () => ({ body: { ...settings, missing: ["signature"] } }) });
     renderApp("/receipts/new");
